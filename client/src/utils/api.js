@@ -1,0 +1,13 @@
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+export const fetchAllStudies = async () => {
+  const res = await fetch(`${API_BASE}/studies`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Failed to retrieve clinical protocols');
+  return res.json();
+};
+
+export const fetchProtocolMatches = async (studyId) => {
+  const res = await fetch(`${API_BASE}/studies/${studyId}/match`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Failed to evaluate cohort eligibility matrix');
+  return res.json();
+};
