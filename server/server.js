@@ -20,7 +20,7 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: '*', // Allows your Vercel deployment to communicate with Railway
-  credentials: trueSSSSSS
+  credentials: true
 }));
 
 app.use(express.json({ limit: '15mb' }));
