@@ -1,64 +1,215 @@
 @import "tailwindcss";
 
 @theme {
-  --color-clinical-canvas: #f7f9fb;
-  --color-clinical-surface: #ffffff;
-  --color-clinical-subtle: #f0f4f8;
-  --color-clinical-divider: #e2e8f0;
-  --color-clinical-border: #dbe2ea;
-
-  /* Typography Colors */
-  --color-clinical-text-primary: #0f172a;
-  --color-clinical-text-secondary: #475569;
-  --color-clinical-text-muted: #64748b;
-
-  /* Brand Palette: Deep Marine & Clinical Teal */
-  --color-clinical-navy-dark: #0c121d;
-  --color-clinical-teal-deep: #0e4e55;
-  --color-clinical-teal: #0d7d87;
-  --color-clinical-teal-light: #e6f3f2;
-  --color-clinical-teal-border: #a4d3d2;
-
-  /* Restrained Clinical Telemetry States */
-  --color-status-pass-bg: #ecfdf5;
-  --color-status-pass-border: #a7f3d0;
-  --color-status-pass-text: #065f46;
-
-  --color-status-warn-bg: #fffbeb;
-  --color-status-warn-border: #fde68a;
-  --color-status-warn-text: #92400e;
-
-  --color-status-fail-bg: #fef2f2;
-  --color-status-fail-border: #fecaca;
-  --color-status-fail-text: #991b1b;
+  --color-corporate-navy: #0B192C;
+  --color-corporate-blue: #0066CC;
+  --color-corporate-accent: #FF6B4A;
+  --color-corporate-slate: #475569;
+  --color-corporate-light: #F8FAFC;
 }
 
 :root {
-  --background: #f7f9fb;
-  --foreground: #0f172a;
+  --background: #FFFFFF;
+  --foreground: #0B192C;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  letter-spacing: -0.011em;
+  background-color: #F8FAFC;
+  color: #0B192C;
+  font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Precision Scientific Scrollbars */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+/* Chrome, Safari, Edge, Firefox sab se thick scrollbars remove karein */
+.clean-scrollbar::-webkit-scrollbar {
+  width: 4px;
 }
-::-webkit-scrollbar-track {
+.clean-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+.clean-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+.clean-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* --- Guaranteed Visible Medical Animations --- */
+@keyframes runEcgOrange {
+  0% {
+    stroke-dashoffset: 1600;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-vivid-ecg {
+  stroke-dasharray: 400 1200;
+  animation: runEcgOrange 4s linear infinite;
+}
+
+@keyframes floatDna {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.animate-dna-float {
+  animation: floatDna 5s ease-in-out infinite;
+}
+
+@keyframes pingPulseOrange {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.3;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+.animate-pulse-orange {
+  animation: pingPulseOrange 3s ease-in-out infinite;
+}
+
+
+/* ======================================================== */
+/* --- Contact Page Medical Telemetry & Ambient Animations --- */
+/* ======================================================== */
+
+/* 1. Sweeping ECG line in left/right margins */
+@keyframes ecgContinuous {
+  0% {
+    stroke-dashoffset: 1600;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-ecg-active {
+  stroke-dasharray: 400 1200;
+  animation: ecgContinuous 3.5s linear infinite;
+}
+
+/* 2. Left floating Vital Stream medical pod */
+@keyframes medicalFloatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-16px) rotate(2deg);
+  }
+}
+
+.animate-med-float {
+  animation: medicalFloatSlow 6s ease-in-out infinite;
+}
+
+/* 3. Right floating LOINC / DPAI intelligence pod */
+@keyframes medicalFloatReverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(16px) rotate(-2deg);
+  }
+}
+
+.animate-med-float-rev {
+  animation: medicalFloatReverse 7s ease-in-out infinite;
+}
+
+/* 4. Ambient warm orange & sky blue halo glow */
+@keyframes pulseHalo {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0.25;
+  }
+}
+
+.animate-halo-pulse {
+  animation: pulseHalo 4s ease-in-out infinite;
+}
+
+/* ======================================================== */
+/* --- Live Terminal Unique Enterprise Animations --- */
+/* ======================================================== */
+
+/* 1. Holographic Protocol Laser Scanner Beam */
+@keyframes laserScanSweep {
+  0% {
+    top: 0%;
+    opacity: 0.15;
+  }
+  50% {
+    top: 96%;
+    opacity: 0.85;
+  }
+  100% {
+    top: 0%;
+    opacity: 0.15;
+  }
+}
+
+.animate-laser-sweep {
+  animation: laserScanSweep 5s ease-in-out infinite;
+}
+
+/* 2. Floating Biometric Node Network Stream */
+@keyframes nodePulseDrift {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-14px) scale(1.08);
+    opacity: 0.8;
+  }
+}
+
+.animate-node-pulse {
+  animation: nodePulseDrift 6s ease-in-out infinite;
+}
+
+/* 3. Diagnostic Binary & Matrix Telemetry Sweep */
+@keyframes auditLineTravel {
+  0% {
+    stroke-dashoffset: 1200;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-audit-trace {
+  stroke-dasharray: 200 600;
+  animation: auditLineTravel 6s linear infinite;
 }
