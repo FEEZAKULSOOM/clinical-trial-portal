@@ -3,10 +3,10 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import connectDatabase from './config/db.js';
-import errorHandler from './middleware/errorHandler.js';
-import studyRoutes from './routes/studyRoutes.js';
-import patientRoutes from './routes/patientRoutes.js';
+import connectDatabase from './src/config/db.js';
+import errorHandler from './src/middleware/errorHandler.js';
+import studyRoutes from './src/routes/studyRoutes.js';
+import patientRoutes from './src/routes/patientRoutes.js';
 import dns from "dns"
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 const app = express();
