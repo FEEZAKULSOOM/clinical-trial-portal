@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api` || 'http://localhost:5000/api/v1';
 
 export const fetchAllStudies = async () => {
   const res = await fetch(`${API_BASE}/studies`, { cache: 'no-store' });
