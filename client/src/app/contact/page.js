@@ -28,7 +28,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] w-full overflow-hidden bg-[#FBFDFF] py-12 px-6 font-sans text-[#0B192C]">
+    <div className="relative min-h-[calc(100vh-80px)] w-full overflow-hidden bg-[#FBFDFF] py-6 sm:py-12 px-3.5 sm:px-6 font-sans text-[#0B192C]">
       
       {/* ========================================================= */}
       {/* --- AMBIENT MEDICAL BACKGROUND WITH FLOATING SYMBOLS --- */}
@@ -141,35 +141,35 @@ export default function ContactPage() {
       {/* ========================================================= */}
       {/* --- INTAKE FORM CONTAINER --- */}
       {/* ========================================================= */}
-      <div className="relative z-10 mx-auto max-w-3xl rounded-3xl border border-slate-200/90 bg-white/95 p-8 sm:p-11 shadow-xl backdrop-blur-md space-y-7">
+      <div className="relative z-10 mx-auto max-w-3xl rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white/95 p-5 sm:p-11 shadow-xl backdrop-blur-md space-y-6 sm:space-y-7">
         
         {/* Header */}
-        <div className="border-b border-slate-100 pb-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50/80 px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#FF6B4A]">
+        <div className="border-b border-slate-100 pb-4 sm:pb-5">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-orange-200 bg-orange-50/80 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider text-[#FF6B4A]">
             <span className="h-2 w-2 rounded-full bg-[#FF6B4A] animate-ping" />
             <span>SPONSOR PROTOCOL INTAKE PORTAL</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B192C] tracking-tight mt-2.5">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-[#0B192C] tracking-tight mt-2.5 leading-tight">
             Sponsor Protocol Intake Form
           </h1>
-          <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
             Submit clinical trial criteria to evaluate real-time cohort availability across participating hospital networks.
           </p>
         </div>
 
         {submitted ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-8 text-center space-y-3">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-            <h3 className="text-lg font-bold text-slate-900">Protocol Intake Successfully Logged</h3>
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-6 sm:p-8 text-center space-y-3">
+            <CheckCircle2 className="mx-auto h-10 sm:h-12 w-10 sm:w-12 text-emerald-600" />
+            <h3 className="text-base sm:text-lg font-bold text-slate-900">Protocol Intake Successfully Logged</h3>
             <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
               Evaluation rules for study <strong className="text-[#FF6B4A] font-mono">{formData.protocolCode || 'ACTIVE-TRIAL'}</strong> have been queued into the DPAI clinical pipeline.
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5 text-xs font-sans">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 text-xs font-sans">
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1.5">Sponsor / CRO Name</label>
                 <input
@@ -195,7 +195,7 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1.5">Therapeutic Area</label>
                 <select
@@ -219,7 +219,7 @@ export default function ContactPage() {
                   max="500"
                   value={formData.targetCohortSize}
                   onChange={(e) => setFormData({ ...formData, targetCohortSize: e.target.value })}
-                  className="w-full mt-3.5 accent-[#FF6B4A]"
+                  className="w-full mt-2 sm:mt-3.5 accent-[#FF6B4A]"
                 />
               </div>
             </div>
@@ -238,15 +238,15 @@ export default function ContactPage() {
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-3 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 pt-3 border-t border-slate-100">
               <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span>Encrypted under HIPAA & 21 CFR Part 11 protocols</span>
               </div>
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B4A] px-7 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-[#ea5533] cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6B4A] px-7 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-[#ea5533] cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>Generate Matching Logic</span>

@@ -2,67 +2,79 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Globe, ChevronDown, ArrowRight } from 'lucide-react';
 
 export default function Navbar() {
   const pathname = usePathname();
 
+  const navLinks = [
+    { label: 'Protocols', href: '/protocols' },
+    { label: 'Scanner', href: '/scanner' },
+    { label: 'Technology', href: '/technology' },
+  ];
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-100 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        
-        {/* Left: CRIO-style Bold Brand Logo */}
-        <div className="flex items-center gap-10">
-          <Link href="/" className="flex items-center gap-1 text-2xl font-black tracking-tight text-[#0B192C]">
-            <span>ACU</span>
-            <span className="text-[#0066CC]">MATCH</span>
-            <span className="ml-0.5 inline-block h-2 w-2 rounded-full bg-[#FF6B4A]"></span>
+    <>
+      {/* Top Header */}
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+          {/* Brand */}
+          <Link href="/" className="flex items-center gap-1.5 shrink-0">
+            <span className="font-extrabold text-base sm:text-lg tracking-tight text-[#0B192C]">
+              ACU<span className="text-[#FF6B4A]">MATCH</span>
+            </span>
           </Link>
 
-          {/* Corporate Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold text-slate-700">
-            <Link 
-              href="/" 
-              className={`transition hover:text-[#0066CC] ${pathname === '/' ? 'text-[#0066CC]' : ''}`}
-            >
-              Overview
-            </Link>
-         
-            <Link 
-              href="/technology" 
-              className={`transition hover:text-[#0066CC] ${pathname === '/technology' ? 'text-[#0066CC]' : ''}`}
-            >
-              Platform & DPAI
-            </Link>
-            <Link 
-              href="/contact" 
-              className={`transition hover:text-[#0066CC] ${pathname === '/contact' ? 'text-[#0066CC]' : ''}`}
-            >
-              Sponsor Intake
-            </Link>
+          {/* Center Links (Retained exactly for md+ desktop screens) */}
+          <nav className="hidden md:flex items-center gap-6">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`text-sm font-semibold transition-colors ${
+                  pathname === link.href ? 'text-[#FF6B4A]' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
+
+          {/* Action CTAs */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/schedule"
+              className="hidden sm:inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#FF6B4A] text-[#FF6B4A] hover:bg-orange-50 transition-colors"
+            >
+              Schedule a Demo
+            </Link>
+
+            <Link
+              href="/scanner"
+              className="inline-flex items-center justify-center px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#0B192C] text-white hover:bg-slate-800 transition-colors"
+            >
+              Terminal &rarr;
+            </Link>
+          </div>
         </div>
+      </header>
 
-        {/* Right Action Cluster */}
-        <div className="flex items-center gap-4">
-
-          <Link
-            href="/contact"
-            className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#FF6B4A] bg-white px-4 py-2 text-xs font-bold text-[#FF6B4A] shadow-xs transition hover:bg-[#FF6B4A] hover:text-white"
-          >
-            <span>Schedule a Demo</span>
-          </Link>
-
-          <Link
-            href="/scanner"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1E293B]"
-          >
-            <span>Terminal</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-      </div>
-    </header>
+      {/* Mobile Bottom Navigation (Visible strictly on small screens < md) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-4 py-2.5 flex items-center justify-around shadow-lg">
+        {navLinks.map((link) => {
+          const active = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`flex flex-col items-center text-xs font-medium transition-colors ${
+                active ? 'text-[#FF6B4A] font-bold' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <span>{link.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }
