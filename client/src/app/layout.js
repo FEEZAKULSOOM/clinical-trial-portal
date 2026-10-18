@@ -20,6 +20,9 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata = {
   title: 'AcuMatch | Clinical Protocol Intelligence & Patient Sourcing',
   description: 'AI-assisted medical record scanner evaluating candidate EHR records against pharma study criteria.',
+   icons: {
+    icon: '/logo.png', // Or 'favicon.ico' depending on your exact filename
+  },
 };
 
 export default function RootLayout({ children }) {
