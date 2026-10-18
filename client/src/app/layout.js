@@ -21,9 +21,9 @@ export const metadata = {
   title: 'AcuMatch | Clinical Protocol Intelligence & Patient Sourcing',
   description: 'AI-assisted medical record scanner evaluating candidate EHR records against pharma study criteria.',
   icons: {
-    icon: '/logo.png',
-    shortcut: '/logo.png',
-    apple: '/logo.png',
+    icon: '/icon.png',
+    shortcut: '/icon.png',
+    apple: '/icon.png',
   },
 };
 
