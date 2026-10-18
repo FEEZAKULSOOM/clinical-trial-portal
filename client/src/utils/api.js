@@ -1,4 +1,8 @@
-const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api` || 'http://localhost:5000/api/v1';
+// Point directly to your Railway backend /api/v1 gateway
+const API_BASE = 
+  process.env.NEXT_PUBLIC_API_URL 
+    ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1`
+    : 'https://clinical-trial-portal-production.up.railway.app/api/v1';
 
 export const fetchAllStudies = async () => {
   const res = await fetch(`${API_BASE}/studies`, { cache: 'no-store' });
