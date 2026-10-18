@@ -9,7 +9,8 @@ import {
   Dna, 
   Plus,
   Crosshair,
-  Radio
+  Radio,
+  X
 } from 'lucide-react';
 
 export default function ContactPage() {
@@ -158,15 +159,45 @@ export default function ContactPage() {
           </p>
         </div>
 
-        {submitted ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-6 sm:p-8 text-center space-y-3">
-            <CheckCircle2 className="mx-auto h-10 sm:h-12 w-10 sm:w-12 text-emerald-600" />
-            <h3 className="text-base sm:text-lg font-bold text-slate-900">Protocol Intake Successfully Logged</h3>
-            <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-              Evaluation rules for study <strong className="text-[#FF6B4A] font-mono">{formData.protocolCode || 'ACTIVE-TRIAL'}</strong> have been queued into the DPAI clinical pipeline.
-            </p>
-          </div>
-        ) : (
+       {submitted ? (
+  <div className="relative rounded-2xl border border-emerald-200 bg-emerald-50/90 p-6 sm:p-8 text-center space-y-4">
+    {/* Top-Right Cross (Dismiss) Button */}
+    <button
+      type="button"
+      onClick={() => setSubmitted(false)}
+      aria-label="Dismiss confirmation"
+      className="absolute top-3.5 right-3.5 rounded-lg p-1.5 text-emerald-700/70 hover:text-emerald-900 hover:bg-emerald-100/60 transition cursor-pointer"
+    >
+      <X className="h-5 w-5" />
+    </button>
+
+    <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+    <h3 className="text-lg font-bold text-slate-900">Protocol Intake Successfully Logged</h3>
+    <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+      Evaluation rules for study <strong className="text-[#FF6B4A] font-mono">{formData.protocolCode || 'ACTIVE-TRIAL'}</strong> have been queued into the DPAI clinical pipeline.
+    </p>
+
+    {/* Reset / Submit Another Button */}
+    <div className="pt-2">
+      <button
+        type="button"
+        onClick={() => {
+          setFormData({
+            sponsorName: '',
+            protocolCode: '',
+            therapeuticArea: 'Cardiology (Heart Failure)',
+            targetCohortSize: '100',
+            clinicalNotes: ''
+          });
+          setSubmitted(false);
+        }}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 shadow-xs hover:bg-emerald-50 transition cursor-pointer"
+      >
+        Submit Another Protocol
+      </button>
+    </div>
+  </div>
+): (
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 text-xs font-sans">
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
