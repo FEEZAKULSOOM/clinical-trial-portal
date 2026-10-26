@@ -1,0 +1,456 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { 
+  Search, 
+  Bell, 
+  Settings, 
+  ChevronDown, 
+  Shield, 
+  Stethoscope, 
+  UserCog, 
+  X, 
+  AlertTriangle, 
+  CheckCircle2, 
+  Radio, 
+  Save, 
+  Lock,
+  Menu,
+  Activity,
+  Layers,
+  FileSpreadsheet,
+  PlusCircle
+} from "lucide-react";
+import { auraFetch } from "@/lib/api";
+
+export default function Header({ searchQuery, setSearchQuery, activeRole, setActiveRole }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  // Live Database Backed State
+  const [siteSettings, setSiteSettings] = useState({
+    siteId: "US-MA-001",
+    telemetryRate: "250Hz",
+    enforce21CFR11: true,
+    alertThreshold: "High Only"
+  });
+
+  const [notifications, setNotifications] = useState([]);
+
+  // Fetch Live Alerts & Config from MongoDB via Express
+  const syncSystemData = async () => {
+    try {
+      const [alertsRes, configRes] = await Promise.all([
+        auraFetch("/alerts").catch(() => null),
+        auraFetch("/config").catch(() => null)
+      ]);
+
+      if (alertsRes?.data) {
+        setNotifications(alertsRes.data);
+      }
+      if (configRes?.data) {
+        setSiteSettings(configRes.data);
+      }
+    } catch (err) {
+      console.warn("[AURA-HEADER] Live sync fallback warning:", err.message);
+    }
+  };
+
+  useEffect(() => {
+    setMounted(true);
+    syncSystemData();
+  }, []);
+
+  const roles = [
+    { name: "Dr. Sarah Lin", role: "Principal Investigator", badge: "Doctor", path: "/", icon: Stethoscope },
+    { name: "Marcus Thorne", role: "Site Administrator", badge: "Admin", path: "/admin", icon: UserCog },
+    { name: "FDA Lead Auditor", role: "Compliance Officer", badge: "Auditor", path: "/audit", icon: Shield },
+  ];
+
+  const currentRoleObj = activeRole || (
+    pathname.startsWith("/admin") ? roles[1] : pathname.startsWith("/audit") ? roles[2] : roles[0]
+  );
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  const markAllRead = async () => {
+    try {
+      await auraFetch("/alerts/mark-all-read", { method: "PATCH" });
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch (err) {
+      console.error("[AURA-HEADER] Failed to mark alerts as read:", err.message);
+    }
+  };
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    try {
+      const res = await auraFetch("/config", {
+        method: "PUT",
+        body: JSON.stringify(siteSettings),
+      });
+      if (res.success) {
+        setSiteSettings(res.data);
+        setSettingsOpen(false);
+      }
+    } catch (err) {
+      console.error("[AURA-HEADER] Error persisting config:", err.message);
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const navLinks = [
+    { name: "Investigator Hub", href: "/", icon: Activity },
+    { name: "Admin Panel", href: "/admin", icon: Layers },
+    { name: "21 CFR Part 11 Audit", href: "/audit", icon: FileSpreadsheet },
+    { name: "+ Intake Screener", href: "/screener", icon: PlusCircle, isAction: true },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E8E0D4] px-4 md:px-6 lg:px-8">
+      <div className="h-16 flex items-center justify-between">
+        
+        {/* Left: Brand & Mobile Hamburger Toggle */}
+        <div className="flex items-center gap-2 sm:gap-4 md:gap-6">
+          <button
+            onClick={() => {
+              setMobileMenuOpen(!mobileMenuOpen);
+              setNotificationsOpen(false);
+              setSettingsOpen(false);
+              setRoleMenuOpen(false);
+            }}
+            className="md:hidden p-1.5 text-[#1C1917] hover:bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] transition-colors"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-[2px] bg-[#D96538] flex items-center justify-center font-bold text-white text-xs tracking-wider">
+              A
+            </div>
+            <span className="font-extrabold text-lg tracking-tight text-[#1C1917]">AURA</span>
+          </Link>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden md:flex items-center gap-2 text-xs text-[#9E9484] ml-2 font-medium">
+            <Link
+              href="/"
+              className={`transition-colors ${
+                mounted && pathname === "/" ? "text-[#1C1917] font-semibold" : "hover:text-[#1C1917]"
+              }`}
+            >
+              Investigator Hub
+            </Link>
+            <span>/</span>
+            <Link
+              href="/admin"
+              className={`transition-colors ${
+                mounted && pathname === "/admin" ? "text-[#1C1917] font-semibold" : "hover:text-[#1C1917]"
+              }`}
+            >
+              Admin Panel
+            </Link>
+            <span>/</span>
+            <Link
+              href="/audit"
+              className={`transition-colors px-2 py-0.5 rounded-[2px] border ${
+                mounted && pathname === "/audit"
+                  ? "border-[#D96538] text-[#D96538] bg-[#FAF7F2]"
+                  : "border-transparent hover:text-[#1C1917]"
+              }`}
+            >
+              21 CFR Part 11 Audit
+            </Link>
+            <span>/</span>
+            <Link
+              href="/screener"
+              className={`transition-colors px-2 py-0.5 rounded-[2px] border ${
+                mounted && pathname === "/screener"
+                  ? "border-[#D96538] text-[#D96538] bg-[#FAF7F2]"
+                  : "border-transparent text-[#D96538] font-semibold hover:bg-[#D96538] hover:text-white"
+              }`}
+            >
+              + Intake Screener
+            </Link>
+          </nav>
+        </div>
+
+        {/* Center Desktop Search */}
+        <div className="flex-1 max-w-xs md:max-w-md mx-3 md:mx-6 relative hidden lg:block">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
+          <input
+            type="text"
+            placeholder="Search candidates, trials, or biomarkers..."
+            value={searchQuery || ""}
+            onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
+            className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-4 py-1.5 text-xs text-[#1C1917] placeholder-[#9E9484] focus:outline-none focus:border-[#D96538] transition-colors"
+          />
+        </div>
+
+        {/* Right Tools & Role Menu */}
+        <div className="flex items-center gap-2 md:gap-3 relative">
+          
+          {/* Notifications Bell */}
+          <div className="relative">
+            <button 
+              onClick={() => {
+                setNotificationsOpen(!notificationsOpen);
+                setSettingsOpen(false);
+                setRoleMenuOpen(false);
+              }}
+              className="text-[#9E9484] hover:text-[#1C1917] transition-colors p-1.5 relative rounded-[2px] hover:bg-[#FAF7F2]"
+              title="Database Telemetry Alerts"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 bg-[#D96538] rounded-full ring-2 ring-white"></span>
+              )}
+            </button>
+
+            {notificationsOpen && (
+              <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-auto mt-2 sm:w-96 bg-white border border-[#E8E0D4] shadow-2xl rounded-[2px] py-2 z-50">
+                <div className="px-4 py-2 border-b border-[#E8E0D4] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Radio className="w-3.5 h-3.5 text-[#D96538] animate-pulse" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
+                      Live DB Telemetry Alerts ({unreadCount})
+                    </span>
+                  </div>
+                  {unreadCount > 0 && (
+                    <button onClick={markAllRead} className="text-[10px] text-[#D96538] font-semibold hover:underline">
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-80 overflow-y-auto divide-y divide-[#E8E0D4]/60">
+                  {notifications.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-[#9E9484]">
+                      No active telemetry alerts recorded in database.
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <div key={n._id || n.id} className={`p-3 text-xs flex gap-3 ${n.read ? "bg-white" : "bg-[#FAF7F2]/80"}`}>
+                        <div className="mt-0.5">
+                          {n.type === "SAFETY" || n.type === "ALERT" ? (
+                            <AlertTriangle className="w-4 h-4 text-[#D96538]" />
+                          ) : n.type === "CAPACITY" ? (
+                            <Lock className="w-4 h-4 text-[#C58B39]" />
+                          ) : (
+                            <CheckCircle2 className="w-4 h-4 text-[#477955]" />
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex justify-between items-start">
+                            <span className="font-semibold text-[#1C1917]">{n.title}</span>
+                            <span className="text-[10px] text-[#9E9484]">
+                              {new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#9E9484] mt-0.5 leading-relaxed">{n.detail}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Settings Modal Toggle */}
+          <div className="relative">
+            <button 
+              onClick={() => {
+                setSettingsOpen(!settingsOpen);
+                setNotificationsOpen(false);
+                setRoleMenuOpen(false);
+              }}
+              className="text-[#9E9484] hover:text-[#1C1917] transition-colors p-1.5 rounded-[2px] hover:bg-[#FAF7F2]"
+              title="Trial Site Settings"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+
+            {settingsOpen && (
+              <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-auto mt-2 sm:w-96 bg-white border border-[#E8E0D4] shadow-2xl rounded-[2px] p-5 z-50">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4] mb-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
+                    MongoDB Protocol Parameters
+                  </span>
+                  <button onClick={() => setSettingsOpen(false)} className="text-[#9E9484] hover:text-[#1C1917]">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">Site Registry Identifier</label>
+                    <input
+                      type="text"
+                      value={siteSettings.siteId || ""}
+                      onChange={(e) => setSiteSettings({ ...siteSettings, siteId: e.target.value })}
+                      className="w-full mt-1 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-1.5 font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">ECG Waveform Sampling Rate</label>
+                    <select
+                      value={siteSettings.telemetryRate || "250Hz"}
+                      onChange={(e) => setSiteSettings({ ...siteSettings, telemetryRate: e.target.value })}
+                      className="w-full mt-1 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-1.5 font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                    >
+                      <option value="125Hz">125 Hz (Bandwidth Optimized)</option>
+                      <option value="250Hz">250 Hz (Clinical Standard)</option>
+                      <option value="500Hz">500 Hz (Diagnostic High-Res)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <div>
+                      <span className="font-semibold text-[#1C1917] block">21 CFR Part 11 Enforce Digest</span>
+                      <span className="text-[10px] text-[#9E9484]">Mandatory SHA-256 for all writes</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={!!siteSettings.enforce21CFR11}
+                      onChange={(e) => setSiteSettings({ ...siteSettings, enforce21CFR11: e.target.checked })}
+                      className="w-4 h-4 accent-[#D96538] cursor-pointer"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    className="w-full mt-4 bg-[#1C1917] hover:bg-[#D96538] text-white py-2 px-3 rounded-[2px] font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                  >
+                    <Save className={`w-3.5 h-3.5 ${savingSettings ? "animate-spin" : ""}`} />
+                    {savingSettings ? "Persisting to Atlas..." : "Save Protocol Parameters"}
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+
+          <div className="h-4 w-px bg-[#E8E0D4]" />
+
+          {/* User Role Matrix Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setRoleMenuOpen(!roleMenuOpen);
+                setNotificationsOpen(false);
+                setSettingsOpen(false);
+              }}
+              className="flex items-center gap-1.5 sm:gap-2 cursor-pointer focus:outline-none"
+            >
+              <div className="w-7 h-7 rounded-[2px] bg-[#E8E0D4] border border-[#D96538]/30 flex items-center justify-center text-xs font-semibold text-[#1C1917]">
+                {currentRoleObj.name.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="hidden lg:flex flex-col text-left">
+                <span className="text-xs font-semibold leading-tight flex items-center gap-1">
+                  {currentRoleObj.name}
+                  <ChevronDown className="w-3 h-3 text-[#9E9484]" />
+                </span>
+                <span className="text-[10px] text-[#9E9484]">{currentRoleObj.role}</span>
+              </div>
+            </button>
+
+            {roleMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 bg-white border border-[#E8E0D4] shadow-2xl rounded-[2px] py-1.5 z-50">
+                <div className="px-3 py-1.5 text-[10px] font-semibold text-[#9E9484] uppercase tracking-wider border-b border-[#E8E0D4]">
+                  Active Role Delegation Log
+                </div>
+                {roles.map((r) => {
+                  const Icon = r.icon;
+                  const isSelected = currentRoleObj.role === r.role;
+                  return (
+                    <button
+                      key={r.role}
+                      onClick={() => {
+                        if (setActiveRole) setActiveRole(r);
+                        setRoleMenuOpen(false);
+                        router.push(r.path);
+                      }}
+                      className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2.5 transition-colors ${
+                        isSelected ? "bg-[#FAF7F2] font-semibold" : "hover:bg-[#FAF7F2]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 text-[#D96538]" />
+                      <div className="flex flex-col">
+                        <span className="text-[#1C1917]">{r.name}</span>
+                        <span className="text-[10px] text-[#9E9484]">{r.role}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Drawer Navigation */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-[#E8E0D4] py-3 space-y-2">
+          {/* Mobile Search Bar */}
+          <div className="relative mb-2">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
+            <input
+              type="text"
+              placeholder="Search trials or biomarkers..."
+              value={searchQuery || ""}
+              onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-8 pr-3 py-1.5 text-xs text-[#1C1917] placeholder-[#9E9484] focus:outline-none focus:border-[#D96538]"
+            />
+          </div>
+
+          {/* Navigation Links */}
+          <div className="flex flex-col space-y-1">
+            {navLinks.map((link) => {
+              const isActive = mounted && pathname === link.href;
+              const Icon = link.icon;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
+                    isActive
+                      ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]"
+                      : "text-[#9E9484] hover:bg-[#FAF7F2] hover:text-[#1C1917]"
+                  } ${link.isAction ? "text-[#D96538] font-bold" : ""}`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{link.name}</span>
+                  </div>
+                  {isActive && <span className="w-1.5 h-1.5 bg-[#D96538] rounded-full"></span>}
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Mobile Role Details Indicator */}
+          <div className="pt-2 border-t border-[#E8E0D4] px-3 flex items-center justify-between text-[11px]">
+            <span className="text-[#9E9484]">Active Identity:</span>
+            <span className="font-semibold text-[#1C1917]">
+              {currentRoleObj.name} ({currentRoleObj.badge})
+            </span>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

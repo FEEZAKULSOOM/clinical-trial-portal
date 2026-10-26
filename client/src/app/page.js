@@ -1,125 +1,165 @@
-import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Shield, Activity, Database } from 'lucide-react';
+"use client";
 
-export default function HomePage() {
+import { useState, useEffect } from "react";
+import Header from "@/components/Header";
+import MetricCards from "@/components/MetricCards";
+import AnalyticsPanel from "@/components/AnalyticsPanel";
+import CandidateTable from "@/components/CandidateTable";
+import PatientDossier from "@/components/PatientDossier";
+import { useAutoSync } from "@/hooks/useAutoSync";
+import { auraFetch } from "@/lib/api";
+import {
+  // ... other existing icons
+  Printer,
+  FileText,
+} from "lucide-react";
+const defaultFallbackCandidates = [
+  {
+    patientId: "#A-9402",
+    name: "Marcus Vance",
+    age: 54,
+    gender: "Male",
+    cohort: "Cohort B-3",
+    indication: "Stage II Non-Small Cell Lung Cancer",
+    vitals: { heartRate: 72, temp: "98.6°F", bp: "120/80", status: "Normal" },
+    inclusionChecklist: {
+      ageVerified: true,
+      biomarkerVerified: true,
+      priorTherapyCompleted: true,
+      noBrainMetastases: false,
+    },
+    biomarkers: { hba1c: 78, glucose: 45, egfr: 62 },
+    status: "Screening",
+    lastUpdated: "Just now",
+  },
+  {
+    patientId: "#A-9401",
+    name: "Marcus Vance",
+    age: 61,
+    gender: "Male",
+    cohort: "Cohort B-3",
+    indication: "Stage II Non-Small Cell Lung Cancer",
+    vitals: { heartRate: 68, temp: "98.4°F", bp: "118/78", status: "Normal" },
+    inclusionChecklist: {
+      ageVerified: true,
+      biomarkerVerified: true,
+      priorTherapyCompleted: true,
+      noBrainMetastases: true,
+    },
+    biomarkers: { hba1c: 82, glucose: 50, egfr: 88 },
+    status: "Active",
+    lastUpdated: "12m ago",
+  },
+];
+
+export default function DashboardPage() {
+  const [candidates, setCandidates] = useState(defaultFallbackCandidates);
+  const [selectedPatient, setSelectedPatient] = useState(defaultFallbackCandidates[0]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dossierCandidate, setDossierCandidate] = useState(null);
+
+  const handlePrintDossier = () => {
+  window.print();
+};
+
+  const loadCandidates = async () => {
+    console.log("[AURA-DASHBOARD] Initializing candidate telemetry stream...");
+    try {
+      const response = await auraFetch("/candidates");
+      if (response?.data?.length > 0) {
+        console.log(`[AURA-DASHBOARD] Hydrated ${response.data.length} candidates from MongoDB.`);
+        setCandidates(response.data);
+        setSelectedPatient(response.data[0]);
+      } else {
+        console.warn("[AURA-DASHBOARD] Database empty. Sustaining baseline fallback candidate.");
+      }
+    } catch (err) {
+      console.warn("[AURA-DASHBOARD] Live sync offline. Retaining baseline dataset.");
+    }
+  };
+
+
+// Runs once on page mount
+  useEffect(() => {
+    loadCandidates();
+  }, []);
+
+  // Auto-poll database every 5 seconds for live candidate mutations
+  useAutoSync(() => {
+    loadCandidates();
+  }, 5000);
+
+
+const handleUpdateStatus = async (patientId, newStatus) => {
+    console.log(`[AURA-DASHBOARD] Mutation trigger: Patient [${patientId}] -> Status: [${newStatus}]`);
+    try {
+      const encodedId = encodeURIComponent(patientId);
+      const result = await auraFetch(`/candidates/${encodedId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus, operator: "Dr. Sarah Lin" }),
+      });
+      if (result.success && result.data) {
+        console.log("[AURA-DASHBOARD] Status mutation verified in DB & audit log:", result.data);
+        setCandidates((prev) => prev.map((c) => (c.patientId === patientId ? result.data : c)));
+        setSelectedPatient(result.data);
+      }
+    } catch (err) {
+      console.error("[AURA-DASHBOARD] Status mutation failure:", err.message);
+    }
+  };
+
+  const handleToggleChecklist = async (key) => {
+    if (!selectedPatient) return;
+    const nextVal = !selectedPatient.inclusionChecklist?.[key];
+    console.log(`[AURA-DASHBOARD] Checklist toggle: [${key}] set to [${nextVal}] for ID [${selectedPatient.patientId}]`);
+
+    try {
+      const encodedId = encodeURIComponent(selectedPatient.patientId);
+      const result = await auraFetch(`/candidates/${encodedId}/checklist`, {
+        method: "PATCH",
+        body: JSON.stringify({ key, value: nextVal, operator: "Dr. Sarah Lin" }),
+      });
+      if (result.success && result.data) {
+        console.log("[AURA-DASHBOARD] Checklist state committed to ledger:", result.data);
+        setCandidates((prev) =>
+          prev.map((c) => (c.patientId === selectedPatient.patientId ? result.data : c))
+        );
+        setSelectedPatient(result.data);
+      }
+    } catch (err) {
+      console.error("[AURA-DASHBOARD] Checklist toggle failure:", err.message);
+    }
+  };
+
+  const filteredCandidates = candidates.filter(
+    (c) =>
+      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.patientId.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="relative min-h-[calc(100vh-80px)] w-full overflow-hidden bg-gradient-to-b from-orange-50/40 via-white to-slate-50/60 font-sans">
-      
-      {/* VIVID ORANGE RUNNING HEARTBEAT SVG */}
-      <div className="pointer-events-none absolute inset-x-0 top-20 sm:top-28 flex justify-center overflow-hidden z-0">
-        <svg
-          className="w-[900px] sm:w-[1400px] h-36 sm:h-48 opacity-80"
-          viewBox="0 0 1200 160"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {/* Faint static guide line */}
-          <path
-            d="M0 80 L350 80 L380 80 L395 50 L410 115 L425 15 L445 145 L460 70 L475 90 L490 80 L750 80 L780 80 L795 50 L810 115 L825 15 L845 145 L860 70 L875 90 L890 80 L1200 80"
-            stroke="#FFD6CC"
-            strokeWidth="3"
-            strokeLinecap="round"
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col font-sans">
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+
+      <main className="flex-1 p-4 md:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1720px] mx-auto w-full">
+        <div className="w-full lg:col-span-8 flex flex-col gap-5">
+          <MetricCards candidates={candidates} />
+          <AnalyticsPanel />
+          <CandidateTable
+            candidates={filteredCandidates}
+            selectedPatient={selectedPatient}
+            setSelectedPatient={setSelectedPatient}
           />
-          {/* Vivid traveling orange pulse */}
-          <path
-            d="M0 80 L350 80 L380 80 L395 50 L410 115 L425 15 L445 145 L460 70 L475 90 L490 80 L750 80 L780 80 L795 50 L810 115 L825 15 L845 145 L860 70 L875 90 L890 80 L1200 80"
-            stroke="#FF5722"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="animate-vivid-ecg"
-            style={{ filter: 'drop-shadow(0 0 10px rgba(255, 87, 34, 0.8))' }}
-          />
-        </svg>
-      </div>
-
-      {/* FOREGROUND CONTENT */}
-      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-8 sm:pt-12 pb-20 sm:pb-20">
-        <div className="mx-auto max-w-4xl text-center space-y-5 sm:space-y-6">
-          
-          <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/90 px-3.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#FF6B4A] shadow-xs">
-            <span className="h-2 w-2 rounded-full bg-[#FF6B4A] animate-ping" />
-            <span>ABOUT ACUMATCH SYSTEMS</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-[#0B192C] leading-[1.15]">
-            Transforming Clinical Trials With <br className="hidden sm:inline" />
-            <span className="text-[#0066CC]">Technology</span> and Site–Focused Solutions.
-          </h1>
-
-          <p className="mx-auto max-w-2xl text-sm sm:text-base md:text-lg text-slate-600 leading-relaxed px-1">
-            Eliminate manual chart queries. AcuMatch automates electronic health record discovery, matching qualified candidate cohorts to multi-parametric pharma protocols deterministically.
-          </p>
-
-          {/* Action buttons stack full-width on mobile, side-by-side on sm+ */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full max-w-xs sm:max-w-none mx-auto pt-2">
-            <Link
-              href="/contact"
-              className="w-full sm:w-auto text-center rounded-lg bg-[#FF6B4A] px-7 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#ea5533] transition"
-            >
-              Schedule a Demo
-            </Link>
-            <Link
-              href="/scanner"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-xs hover:bg-slate-50 transition"
-            >
-              <span>Explore Decision Terminal</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 pt-3 sm:pt-4 text-xs font-semibold text-slate-500">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> HIPAA Compliant
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> LOINC & ICD-10 Ontologies
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> 100% Deterministic Matching
-            </span>
-          </div>
-
         </div>
 
-        {/* Feature Grid */}
-        <div className="mt-10 sm:mt-14 rounded-2xl border border-slate-200/90 bg-white/90 p-5 sm:p-8 shadow-xl backdrop-blur-md">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-            
-            <div className="space-y-3 md:pr-6">
-              <div className="h-10 w-10 rounded-xl bg-blue-50 text-[#0066CC] flex items-center justify-center">
-                <Database className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-[#0B192C]">Automated EHR Sourcing</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Connect directly into hospital network telemetry streams to evaluate complex patient records within milliseconds.
-              </p>
-            </div>
-
-            <div className="space-y-3 pt-6 md:pt-0 md:px-6">
-              <div className="h-10 w-10 rounded-xl bg-orange-50 text-[#FF6B4A] flex items-center justify-center">
-                <Shield className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-[#0B192C]">Full Audit Verification</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Every inclusion check and laboratory contraindication is logged transparently for regulatory compliance.
-              </p>
-            </div>
-
-            <div className="space-y-3 pt-6 md:pt-0 md:pl-6">
-              <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <Activity className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-[#0B192C]">Deterministic DPAI Logic</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Rules-based decision trees eliminate LLM hallucination risks in high-stakes clinical protocol recruitment.
-              </p>
-            </div>
-
-          </div>
+        <div className="w-full lg:col-span-4">
+          <PatientDossier
+            patient={selectedPatient}
+            onUpdateStatus={handleUpdateStatus}
+            onToggleChecklist={handleToggleChecklist}
+          />
         </div>
-
-      </div>
+      </main>
     </div>
   );
 }

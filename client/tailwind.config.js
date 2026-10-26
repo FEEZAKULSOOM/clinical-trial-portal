@@ -9,24 +9,27 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        slate: {
-          950: '#060911',
-          900: '#0b1120',
-          850: '#10192e',
-          800: '#17233f',
-          700: '#233458',
+        aura: {
+          bg: "#FAF7F2",
+          surface: "#FFFFFF",
+          border: "#E8E0D4",
+          muted: "#9E9484",
+          dark: "#1C1917",
+          terracotta: {
+            DEFAULT: "#D96538",
+            hover: "#C2562D",
+          },
+          sage: {
+            DEFAULT: "#477955",
+          },
+          amber: {
+            DEFAULT: "#C58B39",
+          },
         },
-        clinical: {
-          teal: '#0ea5e9',
-          emerald: '#10b981',
-          amber: '#f59e0b',
-          rose: '#f43f5e',
-          cyan: '#06b6d4',
-        }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "JetBrains Mono", "monospace"],
       },
     },
   },

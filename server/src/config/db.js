@@ -1,34 +1,13 @@
-import mongoose from 'mongoose';
-import dns from 'node:dns';
+import mongoose from "mongoose";
 
-// Force DNS to public resolvers to resolve SRV records without ECONNREFUSED
-dns.setServers(['8.8.8.8', '1.1.1.1']);
-
-const connectDatabase = async () => {
+const connectDB = async () => {
   try {
-    const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/clinical_sourcing_portal';
-    
-    mongoose.connection.on('connected', () => {
-      console.log('✓ MongoDB Engine: Connection established successfully.');
-    });
-
-    mongoose.connection.on('error', (err) => {
-      console.error(`✗ MongoDB Connection Fault: ${err.message}`);
-    });
-
-    mongoose.connection.on('disconnected', () => {
-      console.warn('! MongoDB Warning: Database connection terminated.');
-    });
-
-    await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 5000,
-      autoIndex: process.env.NODE_ENV !== 'production',
-    });
-
+    const conn = await mongoose.connect(process.env.MONGODB_URI);
+    console.log(`[AURA-DB] MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`Fatal Initialization Error: ${error.message}`);
+    console.error(`[AURA-DB FATAL] ${error.message}`);
     process.exit(1);
   }
 };
 
-export default connectDatabase;
+export default connectDB;
