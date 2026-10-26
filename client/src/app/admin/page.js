@@ -55,12 +55,26 @@ export default function AdminPortalPage() {
     { id: "USR-03", name: "Auditor J. Vance", role: "FDA Regulatory Inspector", email: "j.vance@fda.gov.mock", canApprove: false, canExportAudit: true, status: "Read-Only" },
   ]);
 
+
+  // 1. Load both candidates and persistent site config on page load
   const loadAdminTelemetry = async () => {
     setLoading(true);
     try {
-      const res = await auraFetch("/candidates");
-      if (res?.data) {
-        setCandidates(res.data);
+      const [candidatesRes, configRes] = await Promise.all([
+        auraFetch("/candidates"),
+        auraFetch("/config")
+      ]);
+
+      if (candidatesRes?.data) {
+        setCandidates(candidatesRes.data);
+      }
+      if (configRes?.data) {
+        if (configRes.data.siteFrozen !== undefined) {
+          setSiteFrozen(configRes.data.siteFrozen);
+        }
+        if (configRes.data.cohorts && configRes.data.cohorts.length > 0) {
+          setCohorts(configRes.data.cohorts);
+        }
       }
     } catch (err) {
       console.warn("[AURA-ADMIN] Live candidate roster fetch fallback:", err.message);
@@ -69,27 +83,89 @@ export default function AdminPortalPage() {
     }
   };
 
+  // 2. Persist Global Protocol Intake Freeze to Database
+  const handleToggleSiteFreeze = async () => {
+    const nextFrozen = !siteFrozen;
+    setSiteFrozen(nextFrozen);
+
+    try {
+      await auraFetch("/config", {
+        method: "PUT",
+        body: JSON.stringify({
+          siteFrozen: nextFrozen,
+          operator: activeRole.name,
+          reason: nextFrozen ? "Principal Investigator recruitment freeze gate" : "Recruitment resumed",
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to persist site freeze:", err);
+      setSiteFrozen(!nextFrozen); // revert on failure
+    }
+  };
+
+  // 3. Persist Cohort Quota change to Database
+  const handleUpdateQuota = async (cohortId, delta) => {
+    const currentCohort = cohorts.find(c => c.id === cohortId);
+    if (!currentCohort) return;
+    const newQuota = Math.max(10, currentCohort.quota + delta);
+
+    // Optimistic UI
+    setCohorts((prev) =>
+      prev.map((c) => (c.id === cohortId ? { ...c, quota: newQuota } : c))
+    );
+
+    try {
+      await auraFetch("/config/cohort-status", {
+        method: "PATCH",
+        body: JSON.stringify({
+          cohortId,
+          quota: newQuota,
+          operator: activeRole.name,
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to save cohort quota:", err);
+    }
+  };
+
+  // 4. Persist Cohort Lock / Freeze to Database
+  const handleToggleCohortLock = async (cohortId) => {
+    const currentCohort = cohorts.find(c => c.id === cohortId);
+    if (!currentCohort) return;
+    const nextStatus = currentCohort.status === "Recruiting" ? "Locked (Capacity)" : "Recruiting";
+
+    // Optimistic UI
+    setCohorts((prev) =>
+      prev.map((c) => (c.id === cohortId ? { ...c, status: nextStatus } : c))
+    );
+
+    try {
+      await auraFetch("/config/cohort-status", {
+        method: "PATCH",
+        body: JSON.stringify({
+          cohortId,
+          status: nextStatus,
+          operator: activeRole.name,
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to save cohort lock status:", err);
+      // Revert on failure
+      setCohorts((prev) =>
+        prev.map((c) => (c.id === cohortId ? { ...c, status: currentCohort.status } : c))
+      );
+    }
+  };
+
+
+
   useEffect(() => {
     loadAdminTelemetry();
   }, []);
 
-  const handleUpdateQuota = (cohortId, delta) => {
-    setCohorts((prev) =>
-      prev.map((c) =>
-        c.id === cohortId ? { ...c, quota: Math.max(10, c.quota + delta) } : c
-      )
-    );
-  };
 
-  const handleToggleCohortLock = (cohortId) => {
-    setCohorts((prev) =>
-      prev.map((c) =>
-        c.id === cohortId
-          ? { ...c, status: c.status === "Recruiting" ? "Locked (Capacity)" : "Recruiting" }
-          : c
-      )
-    );
-  };
+
+
 
   // Open Reassign Modal
   const openReassignModal = (candidate) => {
@@ -198,17 +274,17 @@ export default function AdminPortalPage() {
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
-              <button
-                onClick={() => setSiteFrozen(!siteFrozen)}
-                className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 ${
-                  siteFrozen
-                    ? "bg-red-600 text-white border-red-700 animate-pulse"
-                    : "bg-white text-[#1C1917] border-[#E8E0D4] hover:bg-[#FAF7F2]"
-                }`}
-              >
-                {siteFrozen ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{siteFrozen ? "Site Recruitment Frozen" : "Freeze Protocol Intake"}</span>
-              </button>
+<button
+  onClick={handleToggleSiteFreeze}
+  className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 ${
+    siteFrozen
+      ? "bg-red-600 text-white border-red-700 animate-pulse"
+      : "bg-white text-[#1C1917] border-[#E8E0D4] hover:bg-[#FAF7F2]"
+  }`}
+>
+  {siteFrozen ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+  <span>{siteFrozen ? "Site Recruitment Frozen" : "Freeze Protocol Intake"}</span>
+</button>
 
               <button
                 onClick={loadAdminTelemetry}
