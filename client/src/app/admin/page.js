@@ -128,19 +128,19 @@ export default function AdminPortalPage() {
     }
   };
 
-  // 4. Persist Cohort Lock / Freeze to Database
-  const handleToggleCohortLock = async (cohortId) => {
-    const currentCohort = cohorts.find(c => c.id === cohortId);
+const handleToggleCohortLock = async (cohortId) => {
+    const currentCohort = cohorts.find((c) => c.id === cohortId);
     if (!currentCohort) return;
     const nextStatus = currentCohort.status === "Recruiting" ? "Locked (Capacity)" : "Recruiting";
 
-    // Optimistic UI
+    // 1. Optimistic UI update
     setCohorts((prev) =>
       prev.map((c) => (c.id === cohortId ? { ...c, status: nextStatus } : c))
     );
 
     try {
-      await auraFetch("/config/cohort-status", {
+      // 2. Persist to MongoDB
+      const res = await auraFetch("/config/cohort-status", {
         method: "PATCH",
         body: JSON.stringify({
           cohortId,
@@ -148,15 +148,19 @@ export default function AdminPortalPage() {
           operator: activeRole.name,
         }),
       });
+
+      // 3. Sync state directly from authoritative database response
+      if (res?.data && Array.isArray(res.data)) {
+        setCohorts(res.data);
+      }
     } catch (err) {
       console.error("Failed to save cohort lock status:", err);
-      // Revert on failure
+      // Revert if database write failed
       setCohorts((prev) =>
         prev.map((c) => (c.id === cohortId ? { ...c, status: currentCohort.status } : c))
       );
     }
   };
-
 
 
   useEffect(() => {

@@ -35,27 +35,39 @@ export default function ScreenerPage() {
     egfr: 65,
   });
 
-  // Hydrate live recruitment states from the server
+// Hydrate live recruitment states from the server
   useEffect(() => {
     const fetchProtocolStatus = async () => {
       try {
-        const [configRes, candidatesRes] = await Promise.all([
-          auraFetch("/config").catch(() => null),
-          auraFetch("/candidates").catch(() => null),
-        ]);
+        const configRes = await auraFetch("/config").catch(() => null);
 
-        if (configRes?.data?.siteFrozen !== undefined) {
-          setSiteFrozen(Boolean(configRes.data.siteFrozen));
-        }
+        if (configRes?.data) {
+          if (configRes.data.siteFrozen !== undefined) {
+            setSiteFrozen(Boolean(configRes.data.siteFrozen));
+          }
 
-        // Auto-select first active cohort if the default happens to be locked
-        const activeCohort = cohorts.find((c) => c.status === "Recruiting");
-        if (activeCohort) {
-          setFormData((prev) => ({
-            ...prev,
-            cohort: activeCohort.name,
-            indication: activeCohort.indication,
-          }));
+          // Hydrate live cohort lock states from MongoDB
+          if (Array.isArray(configRes.data.cohorts) && configRes.data.cohorts.length > 0) {
+            const dbCohorts = configRes.data.cohorts.map((c) => ({
+              id: c.id,
+              name: c.name.split(":")[0].trim(), // Extracts "Cohort B-1", "Cohort B-2", etc.
+              fullName: c.name,
+              indication: c.indication,
+              status: c.status, // "Recruiting" or "Locked (Capacity)"
+            }));
+
+            setCohorts(dbCohorts);
+
+            // Auto-select first active cohort if the default happens to be locked
+            const firstActive = dbCohorts.find((c) => c.status === "Recruiting");
+            if (firstActive) {
+              setFormData((prev) => ({
+                ...prev,
+                cohort: firstActive.name,
+                indication: firstActive.indication,
+              }));
+            }
+          }
         }
       } catch (err) {
         console.warn("[AURA-SCREENER] Fallback to default cohort configurations:", err.message);
@@ -64,7 +76,6 @@ export default function ScreenerPage() {
 
     fetchProtocolStatus();
   }, []);
-
   const handleNext = (e) => {
     e.preventDefault();
     if (siteFrozen) {
