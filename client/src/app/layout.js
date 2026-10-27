@@ -17,6 +17,11 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata = {
   title: 'AURA | Clinical Trial Intelligence Hub',
   description: 'FDA 21 CFR Part 11 Compliant Patient Recruitment Platform',
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+  },
 };
 
 export default function RootLayout({ children }) {
