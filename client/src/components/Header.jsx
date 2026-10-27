@@ -135,21 +135,33 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
 
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-[2px] bg-[#D96538] flex items-center justify-center font-bold text-white text-xs tracking-wider">
-              A
-            </div>
-            <span className="font-extrabold text-lg tracking-tight text-[#1C1917]">AURA</span>
-          </Link>
-
+<Link 
+  href="/" 
+  className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
+>
+  <span className="w-7 h-7 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px] shadow-sm">
+    A
+  </span>
+  <div className="flex flex-col">
+    <span className="font-bold tracking-tight text-sm text-[#1C1917] leading-none">
+      AURA
+    </span>
+    <span className="text-[9px] font-mono text-[#9E9484] uppercase tracking-wider mt-0.5
+    hidden md:block">
+      Clinical Intelligence
+    </span>
+  </div>
+</Link>
           {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center gap-2 text-xs text-[#9E9484] ml-2 font-medium">
-            <Link
-              href="/"
-              className={`transition-colors ${
-                mounted && pathname === "/" ? "text-[#1C1917] font-semibold" : "hover:text-[#1C1917]"
-              }`}
-            >
+<Link
+    href="/investigator"
+    className={`transition-colors ${
+      pathname === "/investigator" || pathname === "/"
+        ? "text-[#1C1917] font-bold"
+        : "text-[#9E9484] hover:text-[#1C1917]"
+    }`}
+  >
               Investigator Hub
             </Link>
             <span>/</span>

@@ -14,12 +14,14 @@ export default function Footer() {
           {/* Column 1: System Identity */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px]">
-                A
-              </span>
-              <span className="font-bold tracking-tight text-sm text-[#1C1917]">
-                AURA CTMS
-              </span>
+<Link href="/landing" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+  <span className="w-6 h-6 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px]">
+    A
+  </span>
+  <span className="font-bold tracking-tight text-sm text-[#1C1917]">
+    AURA CTMS
+  </span>
+</Link>
             </div>
             <p className="text-[#9E9484] text-[11px] leading-relaxed">
               Phase II Clinical Trial Management System & Telemetry Platform. Protocol AURA-2026-ONC.
