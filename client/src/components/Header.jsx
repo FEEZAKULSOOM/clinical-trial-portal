@@ -45,7 +45,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
   const [notifications, setNotifications] = useState([]);
 
-  // Fetch Live Alerts & Config from MongoDB via Express
   const syncSystemData = async () => {
     try {
       const [alertsRes, configRes] = await Promise.all([
@@ -70,15 +69,38 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   }, []);
 
   const roles = [
-    { name: "Dr. Sarah Lin", role: "Principal Investigator", badge: "Doctor", path: "/", icon: Stethoscope },
-    { name: "Marcus Thorne", role: "Site Administrator", badge: "Admin", path: "/admin", icon: UserCog },
-    { name: "FDA Lead Auditor", role: "Compliance Officer", badge: "Auditor", path: "/audit", icon: Shield },
+    { 
+      name: "Dr. Sarah Lin", 
+      role: "Principal Investigator", 
+      badge: "Doctor", 
+      path: "/investigator", 
+      icon: Stethoscope,
+      isAdmin: false 
+    },
+    { 
+      name: "Marcus Thorne", 
+      role: "Site Administrator", 
+      badge: "Admin", 
+      path: "/admin", 
+      icon: UserCog,
+      isAdmin: true 
+    },
+    { 
+      name: "FDA Lead Auditor", 
+      role: "Compliance Officer", 
+      badge: "Auditor", 
+      path: "/audit", 
+      icon: Shield,
+      isAdmin: false 
+    },
   ];
 
+  // Active identity state
   const currentRoleObj = activeRole || (
     pathname.startsWith("/admin") ? roles[1] : pathname.startsWith("/audit") ? roles[2] : roles[0]
   );
 
+  const isAdmin = currentRoleObj.isAdmin;
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const markAllRead = async () => {
@@ -109,19 +131,12 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
     }
   };
 
-  const navLinks = [
-    { name: "Investigator Hub", href: "/", icon: Activity },
-    { name: "Admin Panel", href: "/admin", icon: Layers },
-    { name: "21 CFR Part 11 Audit", href: "/audit", icon: FileSpreadsheet },
-    { name: "+ Intake Screener", href: "/screener", icon: PlusCircle, isAction: true },
-  ];
-
   return (
     <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E8E0D4] px-4 md:px-6 lg:px-8">
       <div className="h-16 flex items-center justify-between">
         
-        {/* Left: Brand & Mobile Hamburger Toggle */}
-        <div className="flex items-center gap-2 sm:gap-4 md:gap-6">
+        {/* Left: Brand & Navigation */}
+        <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
           <button
             onClick={() => {
               setMobileMenuOpen(!mobileMenuOpen);
@@ -135,62 +150,73 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
 
-<Link 
-  href="/" 
-  className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
->
-  <span className="w-7 h-7 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px] shadow-sm">
-    A
-  </span>
-  <div className="flex flex-col">
-    <span className="font-bold tracking-tight text-sm text-[#1C1917] leading-none">
-      AURA
-    </span>
-    <span className="text-[9px] font-mono text-[#9E9484] uppercase tracking-wider mt-0.5
-    hidden md:block">
-      Clinical Intelligence
-    </span>
-  </div>
-</Link>
+          <Link 
+            href="/" 
+            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            <span className="w-7 h-7 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px] shadow-sm">
+              A
+            </span>
+            <div className="flex flex-col">
+              <span className="font-bold tracking-tight text-sm text-[#1C1917] leading-none">
+                AURA
+              </span>
+              <span className="text-[9px] font-mono text-[#9E9484] uppercase tracking-wider mt-0.5 hidden sm:block">
+                Clinical Intelligence
+              </span>
+            </div>
+          </Link>
+
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-2 text-xs text-[#9E9484] ml-2 font-medium">
-<Link
-    href="/investigator"
-    className={`transition-colors ${
-      pathname === "/investigator" || pathname === "/"
-        ? "text-[#1C1917] font-bold"
-        : "text-[#9E9484] hover:text-[#1C1917]"
-    }`}
-  >
-              Investigator Hub
-            </Link>
-            <span>/</span>
+          <nav className="hidden md:flex items-center gap-2 text-xs font-medium text-[#9E9484] ml-2">
             <Link
-              href="/admin"
-              className={`transition-colors ${
-                mounted && pathname === "/admin" ? "text-[#1C1917] font-semibold" : "hover:text-[#1C1917]"
+              href="/investigator"
+              className={`transition-colors py-1 px-1.5 ${
+                pathname === "/investigator"
+                  ? "text-[#1C1917] font-bold border-b-2 border-[#1C1917]"
+                  : "text-[#9E9484] hover:text-[#1C1917]"
               }`}
             >
-              Admin Panel
+              Investigator Hub
             </Link>
-            <span>/</span>
+
+            {/* Admin Panel link conditionally rendered only for Admin role */}
+            {isAdmin && (
+              <>
+                <span className="text-[#E8E0D4]">/</span>
+                <Link
+                  href="/admin"
+                  className={`transition-colors py-1 px-1.5 flex items-center gap-1 ${
+                    pathname === "/admin"
+                      ? "text-[#1C1917] font-bold border-b-2 border-[#D96538]"
+                      : "text-[#9E9484] hover:text-[#1C1917]"
+                  }`}
+                >
+                  <Lock className="w-3 h-3 text-[#D96538]" />
+                  <span>Admin Panel</span>
+                </Link>
+              </>
+            )}
+
+            <span className="text-[#E8E0D4]">/</span>
             <Link
               href="/audit"
               className={`transition-colors px-2 py-0.5 rounded-[2px] border ${
-                mounted && pathname === "/audit"
-                  ? "border-[#D96538] text-[#D96538] bg-[#FAF7F2]"
-                  : "border-transparent hover:text-[#1C1917]"
+                pathname === "/audit"
+                  ? "border-[#D96538] text-[#D96538] bg-[#FAF7F2] font-semibold"
+                  : "border-transparent text-[#9E9484] hover:text-[#1C1917]"
               }`}
             >
               21 CFR Part 11 Audit
             </Link>
-            <span>/</span>
+
+            <span className="text-[#E8E0D4]">/</span>
             <Link
               href="/screener"
               className={`transition-colors px-2 py-0.5 rounded-[2px] border ${
-                mounted && pathname === "/screener"
-                  ? "border-[#D96538] text-[#D96538] bg-[#FAF7F2]"
-                  : "border-transparent text-[#D96538] font-semibold hover:bg-[#D96538] hover:text-white"
+                pathname === "/screener"
+                  ? "border-[#D96538] text-white bg-[#D96538] font-semibold"
+                  : "border-[#D96538]/40 text-[#D96538] font-semibold hover:bg-[#D96538] hover:text-white"
               }`}
             >
               + Intake Screener
@@ -226,7 +252,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-[#D96538] rounded-full ring-2 ring-white"></span>
+                <span className="absolute top-1 right-1 w-2 h-2 bg-[#D96538] rounded-full ring-2 ring-white" />
               )}
             </button>
 
@@ -365,7 +391,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                 setNotificationsOpen(false);
                 setSettingsOpen(false);
               }}
-              className="flex items-center gap-1.5 sm:gap-2 cursor-pointer focus:outline-none"
+              className="flex items-center gap-1.5 sm:gap-2 cursor-pointer focus:outline-none p-1 rounded-[2px] hover:bg-[#FAF7F2]"
             >
               <div className="w-7 h-7 rounded-[2px] bg-[#E8E0D4] border border-[#D96538]/30 flex items-center justify-center text-xs font-semibold text-[#1C1917]">
                 {currentRoleObj.name.slice(0, 2).toUpperCase()}
@@ -375,7 +401,12 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   {currentRoleObj.name}
                   <ChevronDown className="w-3 h-3 text-[#9E9484]" />
                 </span>
-                <span className="text-[10px] text-[#9E9484]">{currentRoleObj.role}</span>
+                <span className="text-[10px] text-[#9E9484] flex items-center gap-1">
+                  <span>{currentRoleObj.role}</span>
+                  {currentRoleObj.isAdmin && (
+                    <span className="text-[9px] bg-[#D96538]/10 text-[#D96538] font-mono px-1 rounded-[2px]">ADMIN</span>
+                  )}
+                </span>
               </div>
             </button>
 
@@ -401,7 +432,12 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     >
                       <Icon className="w-3.5 h-3.5 text-[#D96538]" />
                       <div className="flex flex-col">
-                        <span className="text-[#1C1917]">{r.name}</span>
+                        <span className="text-[#1C1917] flex items-center gap-1.5">
+                          {r.name}
+                          {r.isAdmin && (
+                            <span className="text-[9px] bg-[#D96538]/10 text-[#D96538] font-mono px-1 rounded-[2px]">ADMIN</span>
+                          )}
+                        </span>
                         <span className="text-[10px] text-[#9E9484]">{r.role}</span>
                       </div>
                     </button>
@@ -416,7 +452,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-[#E8E0D4] py-3 space-y-2">
-          {/* Mobile Search Bar */}
           <div className="relative mb-2">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
             <input
@@ -428,33 +463,60 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
             />
           </div>
 
-          {/* Navigation Links */}
           <div className="flex flex-col space-y-1">
-            {navLinks.map((link) => {
-              const isActive = mounted && pathname === link.href;
-              const Icon = link.icon;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
-                    isActive
-                      ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]"
-                      : "text-[#9E9484] hover:bg-[#FAF7F2] hover:text-[#1C1917]"
-                  } ${link.isAction ? "text-[#D96538] font-bold" : ""}`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{link.name}</span>
-                  </div>
-                  {isActive && <span className="w-1.5 h-1.5 bg-[#D96538] rounded-full"></span>}
-                </Link>
-              );
-            })}
+            <Link
+              href="/investigator"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
+                pathname === "/investigator" ? "bg-[#FAF7F2] text-[#1C1917] border-l-2 border-[#1C1917]" : "text-[#9E9484]"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Activity className="w-3.5 h-3.5" />
+                <span>Investigator Hub</span>
+              </div>
+            </Link>
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
+                  pathname === "/admin" ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]" : "text-[#9E9484]"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Layers className="w-3.5 h-3.5 text-[#D96538]" />
+                  <span>Admin Panel</span>
+                </div>
+              </Link>
+            )}
+
+            <Link
+              href="/audit"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
+                pathname === "/audit" ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]" : "text-[#9E9484]"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>21 CFR Part 11 Audit</span>
+              </div>
+            </Link>
+
+            <Link
+              href="/screener"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-xs px-3 py-2 rounded-[2px] font-bold text-[#D96538] hover:bg-[#FAF7F2] transition-colors flex items-center justify-between"
+            >
+              <div className="flex items-center gap-2.5">
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>+ Intake Screener</span>
+              </div>
+            </Link>
           </div>
 
-          {/* Mobile Role Details Indicator */}
           <div className="pt-2 border-t border-[#E8E0D4] px-3 flex items-center justify-between text-[11px]">
             <span className="text-[#9E9484]">Active Identity:</span>
             <span className="font-semibold text-[#1C1917]">

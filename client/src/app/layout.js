@@ -21,14 +21,19 @@ export const metadata = {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
     ],
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
   },
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
+    <html 
+      lang="en" 
+      data-scroll-behavior="smooth"
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1C1917] antialiased">
-     
         <div className="flex-1 flex flex-col">
           {children}
         </div>

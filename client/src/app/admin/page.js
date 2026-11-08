@@ -41,6 +41,7 @@ export default function AdminPortalPage() {
     name: "Marcus Thorne",
     role: "Site Administrator",
     badge: "Admin",
+    isAdmin: true,
   });
 
   const [cohorts, setCohorts] = useState([
@@ -52,17 +53,15 @@ export default function AdminPortalPage() {
   const [teamMembers] = useState([
     { id: "USR-01", name: "Dr. Sarah Lin", role: "Principal Investigator", email: "s.lin@aura-trials.org", canApprove: true, canExportAudit: true, status: "Active" },
     { id: "USR-02", name: "Marcus Thorne", role: "Site Administrator", email: "m.thorne@aura-trials.org", canApprove: false, canExportAudit: true, status: "Active" },
-    { id: "USR-03", name: "Auditor J. Vance", role: "FDA Regulatory Inspector", email: "j.vance@fda.gov.mock", canApprove: false, canExportAudit: true, status: "Read-Only" },
+    { id: "USR-03", name: "FDA Lead Auditor", role: "Compliance Officer", email: "j.vance@fda.gov.mock", canApprove: false, canExportAudit: true, status: "Read-Only" },
   ]);
 
-
-  // 1. Load both candidates and persistent site config on page load
   const loadAdminTelemetry = async () => {
     setLoading(true);
     try {
       const [candidatesRes, configRes] = await Promise.all([
-        auraFetch("/candidates"),
-        auraFetch("/config")
+        auraFetch("/candidates").catch(() => null),
+        auraFetch("/config").catch(() => null)
       ]);
 
       if (candidatesRes?.data) {
@@ -83,7 +82,6 @@ export default function AdminPortalPage() {
     }
   };
 
-  // 2. Persist Global Protocol Intake Freeze to Database
   const handleToggleSiteFreeze = async () => {
     const nextFrozen = !siteFrozen;
     setSiteFrozen(nextFrozen);
@@ -94,22 +92,20 @@ export default function AdminPortalPage() {
         body: JSON.stringify({
           siteFrozen: nextFrozen,
           operator: activeRole.name,
-          reason: nextFrozen ? "Principal Investigator recruitment freeze gate" : "Recruitment resumed",
+          reason: nextFrozen ? "Site recruitment freeze initiated via governance console" : "Recruitment resumed",
         }),
       });
     } catch (err) {
       console.error("Failed to persist site freeze:", err);
-      setSiteFrozen(!nextFrozen); // revert on failure
+      setSiteFrozen(!nextFrozen);
     }
   };
 
-  // 3. Persist Cohort Quota change to Database
   const handleUpdateQuota = async (cohortId, delta) => {
     const currentCohort = cohorts.find(c => c.id === cohortId);
     if (!currentCohort) return;
     const newQuota = Math.max(10, currentCohort.quota + delta);
 
-    // Optimistic UI
     setCohorts((prev) =>
       prev.map((c) => (c.id === cohortId ? { ...c, quota: newQuota } : c))
     );
@@ -128,18 +124,16 @@ export default function AdminPortalPage() {
     }
   };
 
-const handleToggleCohortLock = async (cohortId) => {
+  const handleToggleCohortLock = async (cohortId) => {
     const currentCohort = cohorts.find((c) => c.id === cohortId);
     if (!currentCohort) return;
     const nextStatus = currentCohort.status === "Recruiting" ? "Locked (Capacity)" : "Recruiting";
 
-    // 1. Optimistic UI update
     setCohorts((prev) =>
       prev.map((c) => (c.id === cohortId ? { ...c, status: nextStatus } : c))
     );
 
     try {
-      // 2. Persist to MongoDB
       const res = await auraFetch("/config/cohort-status", {
         method: "PATCH",
         body: JSON.stringify({
@@ -149,29 +143,21 @@ const handleToggleCohortLock = async (cohortId) => {
         }),
       });
 
-      // 3. Sync state directly from authoritative database response
       if (res?.data && Array.isArray(res.data)) {
         setCohorts(res.data);
       }
     } catch (err) {
       console.error("Failed to save cohort lock status:", err);
-      // Revert if database write failed
       setCohorts((prev) =>
         prev.map((c) => (c.id === cohortId ? { ...c, status: currentCohort.status } : c))
       );
     }
   };
 
-
   useEffect(() => {
     loadAdminTelemetry();
   }, []);
 
-
-
-
-
-  // Open Reassign Modal
   const openReassignModal = (candidate) => {
     setSelectedCandidate(candidate);
     setTargetCohort(candidate.cohort === "Cohort B-1" ? "Cohort B-2" : "Cohort B-1");
@@ -180,7 +166,6 @@ const handleToggleCohortLock = async (cohortId) => {
     setModalMode("reassign");
   };
 
-  // Open Archive Modal
   const openArchiveModal = (candidate) => {
     setSelectedCandidate(candidate);
     setAuditReason("Candidate withdrew consent prior to Phase II infusion cycle.");
@@ -188,7 +173,6 @@ const handleToggleCohortLock = async (cohortId) => {
     setModalMode("archive");
   };
 
-  // Execute Regulatory Mutation with E-Signature Justification
   const handleExecuteRegulatoryAction = async (e) => {
     e.preventDefault();
     if (!auditReason.trim()) {
@@ -244,14 +228,14 @@ const handleToggleCohortLock = async (cohortId) => {
             <div className="w-12 h-12 bg-red-100 text-red-600 mx-auto rounded-full flex items-center justify-center">
               <ShieldBan className="w-6 h-6" />
             </div>
-            <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight">
+            <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
               21 CFR Part 11 Access Restricted
             </h1>
             <p className="text-xs text-[#9E9484] leading-relaxed">
-              Current identity <strong className="text-[#1C1917]">{activeRole.name}</strong> lacks Study Administrator authority to modify cohort allocations or execute regulatory archival.
+              Current identity <strong className="text-[#1C1917]">{activeRole.name}</strong> lacks Study Administrator credentials to modify cohort capacities or sign regulatory records.
             </p>
             <button
-              onClick={() => setActiveRole({ name: "Marcus Thorne", role: "Site Administrator", badge: "Admin" })}
+              onClick={() => setActiveRole({ name: "Marcus Thorne", role: "Site Administrator", badge: "Admin", isAdmin: true })}
               className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors"
             >
               Assume Site Administrator Role
@@ -260,7 +244,7 @@ const handleToggleCohortLock = async (cohortId) => {
         </main>
       ) : (
         <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1720px] mx-auto w-full space-y-4 sm:space-y-6">
-          {/* Banner */}
+          {/* Top Banner */}
           <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -278,17 +262,17 @@ const handleToggleCohortLock = async (cohortId) => {
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
-<button
-  onClick={handleToggleSiteFreeze}
-  className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 ${
-    siteFrozen
-      ? "bg-red-600 text-white border-red-700 animate-pulse"
-      : "bg-white text-[#1C1917] border-[#E8E0D4] hover:bg-[#FAF7F2]"
-  }`}
->
-  {siteFrozen ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-  <span>{siteFrozen ? "Site Recruitment Frozen" : "Freeze Protocol Intake"}</span>
-</button>
+              <button
+                onClick={handleToggleSiteFreeze}
+                className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 ${
+                  siteFrozen
+                    ? "bg-red-600 text-white border-red-700 animate-pulse"
+                    : "bg-white text-[#1C1917] border-[#E8E0D4] hover:bg-[#FAF7F2]"
+                }`}
+              >
+                {siteFrozen ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                <span>{siteFrozen ? "Site Recruitment Frozen" : "Freeze Protocol Intake"}</span>
+              </button>
 
               <button
                 onClick={loadAdminTelemetry}
@@ -301,7 +285,7 @@ const handleToggleCohortLock = async (cohortId) => {
             </div>
           </div>
 
-          {/* Indicators */}
+          {/* Metric KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4]">
               <div className="flex items-center justify-between text-[#9E9484] text-[11px] font-semibold uppercase tracking-wider">
@@ -310,16 +294,16 @@ const handleToggleCohortLock = async (cohortId) => {
               </div>
               <div className="text-base sm:text-lg font-bold text-[#1C1917] mt-2">
                 {siteFrozen ? (
-                  <span className="text-red-600 flex items-center gap-1.5">
+                  <span className="text-red-600 flex items-center gap-1.5 font-mono">
                     <AlertTriangle className="w-4 h-4" /> Locked
                   </span>
                 ) : (
-                  <span className="text-[#477955] flex items-center gap-1.5">
+                  <span className="text-[#477955] flex items-center gap-1.5 font-mono">
                     <CheckCircle2 className="w-4 h-4" /> Active Recruiting
                   </span>
                 )}
               </div>
-              <span className="text-[11px] text-[#9E9484] block mt-1">Study Arm AURA-2026-ONC</span>
+              <span className="text-[11px] text-[#9E9484] block mt-1 font-mono">Study Arm AURA-2026-ONC</span>
             </div>
 
             <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4]">
@@ -356,7 +340,7 @@ const handleToggleCohortLock = async (cohortId) => {
             </div>
           </div>
 
-          {/* Scrollable Tabs Navigation */}
+          {/* Tab Navigation */}
           <div className="border-b border-[#E8E0D4] flex items-center gap-4 sm:gap-6 text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap">
             <button
               onClick={() => setActiveTab("cohorts")}
@@ -387,7 +371,7 @@ const handleToggleCohortLock = async (cohortId) => {
             </button>
           </div>
 
-          {/* Cohorts View */}
+          {/* Tab 1: Cohorts View */}
           {activeTab === "cohorts" && (
             <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -402,8 +386,8 @@ const handleToggleCohortLock = async (cohortId) => {
                         <div className="flex justify-between items-start gap-2">
                           <span className="text-xs font-bold text-[#1C1917]">{cohort.name}</span>
                           <span
-                            className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] flex-shrink-0 ${
-                              cohort.status === "Recruiting" ? "bg-[#477955]/10 text-[#477955]" : "bg-red-100 text-red-700"
+                            className={`text-[9px] font-bold uppercase font-mono px-1.5 py-0.5 rounded-[2px] flex-shrink-0 ${
+                              cohort.status === "Recruiting" ? "bg-[#477955]/10 text-[#477955] border border-[#477955]/30" : "bg-red-100 text-red-700"
                             }`}
                           >
                             {cohort.status}
@@ -443,28 +427,28 @@ const handleToggleCohortLock = async (cohortId) => {
             </div>
           )}
 
-          {/* Team RBAC View with Horizontal Scroll */}
+          {/* Tab 2: Team RBAC View with Horizontal Scroll */}
           {activeTab === "team" && (
             <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
-              <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
-                <table className="w-full min-w-[650px] text-left border-collapse text-xs">
+              <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]">
+                <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#E8E0D4] text-[#9E9484] uppercase tracking-wider text-[10px]">
-                      <th className="pb-3 font-semibold">User ID</th>
-                      <th className="pb-3 font-semibold">Name & Role</th>
-                      <th className="pb-3 font-semibold">Email</th>
-                      <th className="pb-3 font-semibold">Phase II Approval Authority</th>
-                      <th className="pb-3 font-semibold">Audit Export</th>
-                      <th className="pb-3 font-semibold">Status</th>
+                    <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#9E9484] uppercase tracking-wider font-mono text-[10px]">
+                      <th className="py-2.5 px-3 font-semibold">User ID</th>
+                      <th className="py-2.5 px-3 font-semibold">Name & Role</th>
+                      <th className="py-2.5 px-3 font-semibold">Email</th>
+                      <th className="py-2.5 px-3 font-semibold">Phase II Approval Authority</th>
+                      <th className="py-2.5 px-3 font-semibold">Audit Export</th>
+                      <th className="py-2.5 px-3 font-semibold">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E0D4]/60 font-mono text-[11px]">
+                  <tbody className="divide-y divide-[#E8E0D4]/60 font-mono text-[11px] bg-white">
                     {teamMembers.map((member) => (
                       <tr key={member.id} className="hover:bg-[#FAF7F2]/60">
-                        <td className="py-3 text-[#9E9484]">{member.id}</td>
-                        <td className="py-3 font-semibold font-sans text-[#1C1917]">{member.name}</td>
-                        <td className="py-3 text-[#9E9484]">{member.email}</td>
-                        <td className="py-3 font-sans">
+                        <td className="py-3 px-3 text-[#9E9484]">{member.id}</td>
+                        <td className="py-3 px-3 font-semibold font-sans text-[#1C1917]">{member.name}</td>
+                        <td className="py-3 px-3 text-[#9E9484]">{member.email}</td>
+                        <td className="py-3 px-3 font-sans">
                           {member.canApprove ? (
                             <span className="text-[#477955] flex items-center gap-1 font-semibold text-[11px]">
                               <CheckCircle2 className="w-3.5 h-3.5" /> Authorized PI
@@ -473,9 +457,9 @@ const handleToggleCohortLock = async (cohortId) => {
                             <span className="text-[#9E9484] text-[11px]">Restricted</span>
                           )}
                         </td>
-                        <td className="py-3 font-sans">{member.canExportAudit ? "Permitted" : "Denied"}</td>
-                        <td className="py-3 font-sans">
-                          <span className="bg-[#477955]/10 text-[#477955] px-2 py-0.5 rounded-[2px] font-bold text-[10px]">
+                        <td className="py-3 px-3 font-sans">{member.canExportAudit ? "Permitted" : "Denied"}</td>
+                        <td className="py-3 px-3 font-sans">
+                          <span className="bg-[#477955]/10 text-[#477955] border border-[#477955]/30 px-2 py-0.5 rounded-[2px] font-bold text-[10px] font-mono">
                             {member.status}
                           </span>
                         </td>
@@ -487,45 +471,45 @@ const handleToggleCohortLock = async (cohortId) => {
             </div>
           )}
 
-          {/* Subjects Ledger with Regulatory Actions & Horizontal Scroll */}
+          {/* Tab 3: Subjects Ledger with Regulatory Actions & Horizontal Scroll */}
           {activeTab === "candidates" && (
             <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
-              <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
-                <table className="w-full min-w-[720px] text-left border-collapse text-xs">
+              <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]">
+                <table className="w-full min-w-[780px] text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#E8E0D4] text-[#9E9484] uppercase tracking-wider text-[10px]">
-                      <th className="pb-3 font-semibold">Subject ID</th>
-                      <th className="pb-3 font-semibold">Candidate</th>
-                      <th className="pb-3 font-semibold">Cohort Assigned</th>
-                      <th className="pb-3 font-semibold">Biomarkers</th>
-                      <th className="pb-3 font-semibold">State</th>
-                      <th className="pb-3 font-semibold text-right">21 CFR Regulatory Actions</th>
+                    <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#9E9484] uppercase tracking-wider font-mono text-[10px]">
+                      <th className="py-2.5 px-3 font-semibold">Subject ID</th>
+                      <th className="py-2.5 px-3 font-semibold">Candidate</th>
+                      <th className="py-2.5 px-3 font-semibold">Cohort Assigned</th>
+                      <th className="py-2.5 px-3 font-semibold">Biomarkers</th>
+                      <th className="py-2.5 px-3 font-semibold">State</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">21 CFR Regulatory Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E0D4]/60 font-mono text-[11px]">
+                  <tbody className="divide-y divide-[#E8E0D4]/60 font-mono text-[11px] bg-white">
                     {candidates.map((c) => (
                       <tr key={c.patientId} className="hover:bg-[#FAF7F2]/60">
-                        <td className="py-3 font-bold text-[#1C1917]">{c.patientId}</td>
-                        <td className="py-3 font-semibold font-sans text-[#1C1917]">
+                        <td className="py-3 px-3 font-bold text-[#1C1917]">{c.patientId}</td>
+                        <td className="py-3 px-3 font-semibold font-sans text-[#1C1917]">
                           {c.name}
                           <span className="block text-[10px] text-[#9E9484] font-mono">{c.age} y/o • {c.gender}</span>
                         </td>
-                        <td className="py-3 font-sans text-[#9E9484]">{c.cohort || "Cohort B-3"}</td>
-                        <td className="py-3 text-[#1C1917]">{c.biomarkers?.hba1c}% / {c.biomarkers?.egfr}</td>
-                        <td className="py-3 font-sans">
+                        <td className="py-3 px-3 font-sans text-[#9E9484]">{c.cohort || "Cohort B-1"}</td>
+                        <td className="py-3 px-3 text-[#1C1917]">{c.biomarkers?.hba1c}% / {c.biomarkers?.egfr}</td>
+                        <td className="py-3 px-3 font-sans">
                           <span
-                            className={`px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase tracking-wider ${
+                            className={`px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase tracking-wider font-mono ${
                               c.status === "Active"
-                                ? "bg-[#477955]/10 text-[#477955]"
+                                ? "bg-[#477955]/10 text-[#477955] border border-[#477955]/30"
                                 : c.status === "Archived"
-                                ? "bg-gray-200 text-gray-700"
-                                : "bg-[#D96538]/10 text-[#D96538]"
+                                ? "bg-gray-100 text-gray-700 border border-gray-200"
+                                : "bg-[#D96538]/10 text-[#D96538] border border-[#D96538]/30"
                             }`}
                           >
                             {c.status}
                           </span>
                         </td>
-                        <td className="py-3 text-right font-sans">
+                        <td className="py-3 px-3 text-right font-sans">
                           {c.status !== "Archived" ? (
                             <div className="flex items-center justify-end gap-2">
                               <button
@@ -546,7 +530,7 @@ const handleToggleCohortLock = async (cohortId) => {
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#9E9484] italic">Custody Locked</span>
+                            <span className="text-[11px] text-[#9E9484] italic font-mono">Custody Locked</span>
                           )}
                         </td>
                       </tr>
@@ -557,14 +541,14 @@ const handleToggleCohortLock = async (cohortId) => {
             </div>
           )}
 
-          {/* Regulatory Justification & Electronic Signature Modal */}
+          {/* Modal for 21 CFR Part 11 Justification */}
           {modalMode && selectedCandidate && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 z-50">
               <div className="bg-white border border-[#E8E0D4] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4]">
                   <div className="flex items-center gap-2">
                     <FileSignature className="w-4 h-4 text-[#D96538]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] font-mono">
                       {modalMode === "reassign"
                         ? "21 CFR Part 11 Cohort Arm Reassignment"
                         : "21 CFR Part 11 Regulatory Subject Archival"}
@@ -584,7 +568,7 @@ const handleToggleCohortLock = async (cohortId) => {
                 <form onSubmit={handleExecuteRegulatoryAction} className="space-y-4 text-xs">
                   {modalMode === "reassign" && (
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1">
+                      <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono">
                         Select Destination Cohort Arm
                       </label>
                       <select
@@ -600,7 +584,7 @@ const handleToggleCohortLock = async (cohortId) => {
                   )}
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1">
+                    <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono">
                       Mandatory Clinical / Regulatory Justification
                     </label>
                     <textarea
@@ -611,7 +595,7 @@ const handleToggleCohortLock = async (cohortId) => {
                       className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
                       required
                     />
-                    <span className="text-[10px] text-[#9E9484] block mt-1">
+                    <span className="text-[10px] text-[#9E9484] block mt-1 font-mono">
                       This statement is signed with an immutable SHA-256 genesis hash into the audit ledger.
                     </span>
                   </div>
