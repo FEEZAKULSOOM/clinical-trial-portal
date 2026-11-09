@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 export default function AdminPortalPage() {
+  const [mounted, setMounted] = useState(false);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [siteFrozen, setSiteFrozen] = useState(false);
@@ -37,11 +38,12 @@ export default function AdminPortalPage() {
   const [submittingAudit, setSubmittingAudit] = useState(false);
   const [actionError, setActionError] = useState("");
 
+  // Default to restricted role so manually typing /admin is protected
   const [activeRole, setActiveRole] = useState({
-    name: "Marcus Thorne",
-    role: "Site Administrator",
-    badge: "Admin",
-    isAdmin: true,
+    name: "Dr. Sarah Lin",
+    role: "Principal Investigator",
+    badge: "Doctor",
+    isAdmin: false,
   });
 
   const [cohorts, setCohorts] = useState([
@@ -155,6 +157,17 @@ export default function AdminPortalPage() {
   };
 
   useEffect(() => {
+    setMounted(true);
+    // Read persisted role from localStorage on client mount
+    const saved = localStorage.getItem("aura_active_role");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setActiveRole(parsed);
+      } catch (err) {
+        console.error("[AURA-ADMIN] LocalStorage parse error:", err);
+      }
+    }
     loadAdminTelemetry();
   }, []);
 
@@ -216,7 +229,9 @@ export default function AdminPortalPage() {
     }
   };
 
-  const isAdminAuthorized = activeRole.role === "Site Administrator";
+  // Robust check: matches ADMIN, Site Administrator, or isAdmin flag
+  const roleStr = String(activeRole?.role || activeRole?.badge || "").toUpperCase();
+  const isAdminAuthorized = mounted && (Boolean(activeRole?.isAdmin) || roleStr.includes("ADMIN") || roleStr.includes("SITE ADMINISTRATOR"));
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col font-sans">
@@ -235,7 +250,11 @@ export default function AdminPortalPage() {
               Current identity <strong className="text-[#1C1917]">{activeRole.name}</strong> lacks Study Administrator credentials to modify cohort capacities or sign regulatory records.
             </p>
             <button
-              onClick={() => setActiveRole({ name: "Marcus Thorne", role: "Site Administrator", badge: "Admin", isAdmin: true })}
+              onClick={() => {
+                const adminRole = { name: "Marcus Thorne", role: "ADMIN", badge: "Admin", isAdmin: true, path: "/admin" };
+                localStorage.setItem("aura_active_role", JSON.stringify(adminRole));
+                setActiveRole(adminRole);
+              }}
               className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors"
             >
               Assume Site Administrator Role

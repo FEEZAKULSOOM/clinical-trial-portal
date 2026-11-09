@@ -1,4 +1,22 @@
 export default function CandidateTable({ candidates, selectedPatient, setSelectedPatient }) {
+  // Safe relative/localized timestamp resolver
+  const formatTime = (candidate) => {
+    const rawTime = candidate.updatedAt || candidate.lastUpdated || candidate.createdAt;
+    if (!rawTime) return "Just now";
+
+    const date = new Date(rawTime);
+    if (isNaN(date.getTime())) return String(rawTime);
+
+    const now = new Date();
+    const diffSeconds = Math.floor((now - date) / 1000);
+
+    if (diffSeconds < 60) return "Just now";
+    if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m ago`;
+    if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
+    
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+
   return (
     <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] w-full">
       <div className="flex items-center justify-between mb-4">
@@ -61,7 +79,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                     </span>
                   </td>
                   <td className="py-3 px-3 text-[#9E9484] font-mono text-[11px] whitespace-nowrap">
-                    {c.lastUpdated || "Just now"}
+                    {formatTime(c)}
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap">
                     <span

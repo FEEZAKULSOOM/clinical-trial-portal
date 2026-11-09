@@ -12,6 +12,7 @@ export async function auraFetch(endpoint, options = {}) {
   try {
     const res = await fetch(targetUrl, {
       ...options,
+      credentials: 'include', // Ensures HTTP-only JWT cookies are sent and received
       headers: {
         'Content-Type': 'application/json',
         ...(options.headers || {}),

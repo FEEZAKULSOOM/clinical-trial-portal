@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Check, 
   UserCheck, 
@@ -9,14 +9,34 @@ import {
   AlertCircle, 
   ShieldCheck, 
   FileText, 
-  ChevronRight,
-  User,
-  Printer,
-  X
+  ChevronRight, 
+  User, 
+  Printer, 
+  X, 
+  FileSignature, 
+  Lock 
 } from "lucide-react";
 
 export default function PatientDossier({ patient, onUpdateStatus, onToggleChecklist }) {
   const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [sigModalOpen, setSigModalOpen] = useState(false);
+  const [targetStatus, setTargetStatus] = useState("");
+  const [sigReason, setSigReason] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("aura_active_role");
+    if (saved) {
+      try {
+        setCurrentUser(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  const isDoctor = currentUser?.role === "INVESTIGATOR";
 
   if (!patient) {
     return (
@@ -26,10 +46,44 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
     );
   }
 
+  const handleOpenSigModal = (status) => {
+    if (!isDoctor) return;
+    setTargetStatus(status);
+    setSigReason(
+      status === "Active" 
+        ? "All oncology biomarkers and inclusion criteria verified for Phase II enrollment."
+        : "Candidate flagged for institutional protocol re-evaluation."
+    );
+    setSigModalOpen(true);
+  };
+
+  const handleCommitStatus = async (e) => {
+    e.preventDefault();
+    if (!sigReason.trim()) return;
+    setIsSubmitting(true);
+    try {
+      if (onUpdateStatus) {
+        await onUpdateStatus(patient.patientId, targetStatus, sigReason);
+      }
+      setSigModalOpen(false);
+    } catch (err) {
+      console.error("[AURA-DOSSIER] Mutation commit error:", err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const checklistItems = [
+    { key: "ageVerified", label: "Age 18–75 verified" },
+    { key: "biomarkerVerified", label: "Verified Biomarker EGFR Target" },
+    { key: "priorTherapyCompleted", label: "Prior systemic therapy completed" },
+    { key: "noBrainMetastases", label: "No active central nervous metastases" },
+  ];
+
   return (
-    <div className="w-full bg-[#FFFFFF] p-5 rounded-[2px] border border-[#E8E0D4] flex flex-col justify-between sticky top-20 max-h-[calc(100vh-5.5rem)] overflow-y-auto space-y-6">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between border-b border-[#E8E0D4] pb-4">
+    <div className="w-full bg-[#FFFFFF] p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4] flex flex-col justify-between sticky top-20 max-h-[calc(100vh-5.5rem)] overflow-y-auto space-y-5 sm:space-y-6">
+      <div className="space-y-5 sm:space-y-6">
+        <div className="flex items-center justify-between border-b border-[#E8E0D4] pb-3 sm:pb-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
             Patient Dossier
           </h3>
@@ -39,28 +93,28 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
         </div>
 
         {/* Patient Info */}
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-[2px] bg-[#E8E0D4] flex items-center justify-center font-bold text-base text-[#1C1917] border border-[#D96538]/30 shrink-0">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-[2px] bg-[#E8E0D4] flex items-center justify-center font-bold text-sm sm:text-base text-[#1C1917] border border-[#D96538]/30 shrink-0">
             {patient.name.slice(0, 2).toUpperCase()}
           </div>
-          <div>
-            <h4 className="font-bold text-sm text-[#1C1917]">
+          <div className="min-w-0 flex-1">
+            <h4 className="font-bold text-sm text-[#1C1917] truncate">
               {patient.name}, {patient.age}
             </h4>
-            <span className="text-xs text-[#9E9484] font-mono block">
+            <span className="text-xs text-[#9E9484] font-mono block truncate">
               ID: {patient.patientId}
             </span>
-            <span className="text-[11px] text-[#D96538] font-medium block mt-0.5">
+            <span className="text-[11px] text-[#D96538] font-medium block mt-0.5 truncate">
               {patient.indication}
             </span>
           </div>
         </div>
 
         {/* Telemetry Stream */}
-        <div className="bg-[#FAF7F2] p-4 rounded-[2px] border border-[#E8E0D4] space-y-3">
+        <div className="bg-[#FAF7F2] p-3.5 sm:p-4 rounded-[2px] border border-[#E8E0D4] space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#477955] pulse-indicator" />
+              <span className="w-2 h-2 rounded-full bg-[#477955] animate-pulse" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#9E9484]">
                 Telemetry Stream • Lead II
               </span>
@@ -82,52 +136,68 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
           <div className="grid grid-cols-3 gap-2 text-center pt-1">
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
               <span className="text-[10px] text-[#9E9484] block font-medium">Heart Rate</span>
-              <span className="text-sm font-bold font-mono text-[#1C1917]">
-                {patient.vitals?.heartRate || 72} <span className="text-[10px] text-[#9E9484] font-normal">bpm</span>
+              <span className="text-xs sm:text-sm font-bold font-mono text-[#1C1917]">
+                {patient.vitals?.heartRate || 72} <span className="text-[9px] sm:text-[10px] text-[#9E9484] font-normal">bpm</span>
               </span>
             </div>
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
               <span className="text-[10px] text-[#9E9484] block font-medium">Temp</span>
-              <span className="text-sm font-bold font-mono text-[#1C1917]">
+              <span className="text-xs sm:text-sm font-bold font-mono text-[#1C1917]">
                 {patient.vitals?.temp || "98.6°F"}
               </span>
             </div>
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
               <span className="text-[10px] text-[#9E9484] block font-medium">BP</span>
-              <span className="text-sm font-bold font-mono text-[#1C1917]">
+              <span className="text-xs sm:text-sm font-bold font-mono text-[#1C1917]">
                 {patient.vitals?.bp || "120/80"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Inclusion Checklist */}
+        {/* Inclusion Checklist (Interactive only for Doctor) */}
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917] mb-3">
             Inclusion Checklist
           </h4>
           <div className="space-y-2.5">
-            {[
-              { key: "ageVerified", label: "Age 18–75 verified" },
-              { key: "biomarkerVerified", label: "Verified Biomarker EGFR Target" },
-              { key: "priorTherapyCompleted", label: "Prior systemic therapy completed" },
-              { key: "noBrainMetastases", label: "No active central nervous metastases" },
-            ].map((item) => {
-              const checked = patient.inclusionChecklist?.[item.key];
-              return (
-                <div
-                  key={item.key}
-                  onClick={() => onToggleChecklist(item.key)}
-                  className="flex items-center gap-2.5 cursor-pointer text-xs group"
-                >
+            {checklistItems.map((item) => {
+              const checked = Boolean(patient.inclusionChecklist?.[item.key]);
+              
+              if (isDoctor) {
+                return (
                   <div
-                    className={`w-4 h-4 rounded-[2px] border flex items-center justify-center transition-colors ${
+                    key={item.key}
+                    onClick={() => onToggleChecklist && onToggleChecklist(item.key)}
+                    className="flex items-center gap-2.5 cursor-pointer text-xs group select-none"
+                  >
+                    <div
+                      className={`w-4 h-4 rounded-[2px] border flex items-center justify-center transition-colors shrink-0 ${
+                        checked
+                          ? "bg-[#477955] border-[#477955] text-white"
+                          : "border-[#E8E0D4] bg-[#FAF7F2] group-hover:border-[#D96538]"
+                      }`}
+                    >
+                      {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                    </div>
+                    <span className={checked ? "text-[#1C1917] font-medium" : "text-[#9E9484]"}>
+                      {item.label}
+                    </span>
+                  </div>
+                );
+              }
+
+              // Non-Doctor View (Admin / Auditor): Read-Only Verification Item
+              return (
+                <div key={item.key} className="flex items-center gap-2.5 text-xs select-none">
+                  <div
+                    className={`w-4 h-4 rounded-[2px] border flex items-center justify-center shrink-0 ${
                       checked
-                        ? "bg-[#477955] border-[#477955] text-white"
-                        : "border-[#E8E0D4] bg-[#FAF7F2] group-hover:border-[#D96538]"
+                        ? "bg-[#477955]/15 border-[#477955]/40 text-[#477955]"
+                        : "border-[#E8E0D4] bg-[#FAF7F2] text-gray-400"
                     }`}
                   >
-                    {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                    {checked ? <Check className="w-3 h-3 stroke-[2.5]" /> : "—"}
                   </div>
                   <span className={checked ? "text-[#1C1917] font-medium" : "text-[#9E9484]"}>
                     {item.label}
@@ -139,39 +209,48 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
         </div>
       </div>
 
-      {/* Action Area */}
-      <div className="space-y-2 pt-2 border-t border-[#E8E0D4]">
-        <div className="flex items-center gap-2">
-          {patient.status === "Active" ? (
-            <>
-              <div className="flex-1 bg-[#477955]/10 text-[#477955] border border-[#477955]/30 py-2 px-3 rounded-[2px] text-xs font-semibold text-center flex items-center justify-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Candidate Enrolled in Phase II
-              </div>
-              <button
-                onClick={() => onUpdateStatus(patient.patientId, "Pending")}
-                className="bg-white hover:bg-[#FAF7F2] text-[#9E9484] hover:text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors"
-              >
-                Place on Hold
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => onUpdateStatus(patient.patientId, "Active")}
-                className="flex-1 bg-[#D96538] hover:bg-[#C2542B] text-white py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shadow-sm"
-              >
-                Approve for Phase II
-              </button>
-              <button
-                onClick={() => onUpdateStatus(patient.patientId, "Pending")}
-                className="bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors"
-              >
-                Request Review
-              </button>
-            </>
-          )}
-        </div>
+      {/* Action Area: Gated Strictly by Role */}
+      <div className="space-y-2 pt-3 border-t border-[#E8E0D4]">
+        {isDoctor ? (
+          <div className="flex items-center gap-2">
+            {patient.status === "Active" ? (
+              <>
+                <div className="flex-1 bg-[#477955]/10 text-[#477955] border border-[#477955]/30 py-2 px-2.5 rounded-[2px] text-xs font-semibold text-center flex items-center justify-center gap-1.5 truncate">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Candidate Enrolled</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleOpenSigModal("Pending")}
+                  className="bg-white hover:bg-[#FAF7F2] text-[#9E9484] hover:text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shrink-0"
+                >
+                  Place on Hold
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleOpenSigModal("Active")}
+                  className="flex-1 bg-[#D96538] hover:bg-[#C2542B] text-white py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shadow-sm truncate"
+                >
+                  Approve for Phase II
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenSigModal("Pending")}
+                  className="bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shrink-0"
+                >
+                  Hold Review
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] text-[10px] font-mono text-[#9E9484] text-center rounded-[2px]">
+            21 CFR Part 11: Clinical enrollment sign-off restricted to licensed Principal Investigator.
+          </div>
+        )}
 
         {/* Print Trigger Button */}
         <button
@@ -185,11 +264,70 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
         </button>
       </div>
 
-     {/* Clinical Candidate Dossier Modal with Guaranteed Navbar Clearance */}
+      {/* 21 CFR Part 11 Electronic Signature Approval Modal */}
+      {sigModalOpen && isDoctor && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-4 flex items-center justify-center">
+          <div className="bg-white border border-[#E8E0D4] max-w-md w-full p-5 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4]">
+              <div className="flex items-center gap-2">
+                <FileSignature className="w-4 h-4 text-[#D96538]" />
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] font-mono">
+                  21 CFR Part 11 Electronic Signature
+                </span>
+              </div>
+              <button onClick={() => setSigModalOpen(false)} className="text-[#9E9484] hover:text-[#1C1917]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] text-xs space-y-1 font-mono">
+              <div>Subject ID: <strong className="text-[#1C1917]">{patient.patientId}</strong> ({patient.name})</div>
+              <div>Transition Target: <span className="text-[#477955] font-bold">{targetStatus}</span></div>
+              <div>Authorizing Identity: <span className="text-[#1C1917]">{currentUser?.name || "Dr. Sarah Lin"} (Principal Investigator)</span></div>
+            </div>
+
+            <form onSubmit={handleCommitStatus} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono">
+                  Mandatory Medical / Protocol Justification
+                </label>
+                <textarea
+                  rows={3}
+                  value={sigReason}
+                  onChange={(e) => setSigReason(e.target.value)}
+                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  required
+                />
+                <span className="text-[10px] text-[#9E9484] block mt-1 font-mono">
+                  Cryptographically tied to immutable ledger entry.
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8E0D4]">
+                <button
+                  type="button"
+                  onClick={() => setSigModalOpen(false)}
+                  className="px-3 py-2 text-xs text-[#9E9484] hover:text-[#1C1917]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  {isSubmitting ? "Committing..." : "Sign & Authorize"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Clinical Candidate Dossier Modal with Navbar Clearance */}
       {printModalOpen && patient && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 sm:p-6 flex items-start justify-center pt-20 sm:pt-24 pb-12">
           
-          {/* CSS to ensure ONLY this modal prints cleanly on a single page */}
           <style dangerouslySetInnerHTML={{ __html: `
             @media print {
               body * {
@@ -216,7 +354,6 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
             id="printable-dossier"
             className="bg-white border border-[#E8E0D4] max-w-2xl w-full max-h-[82vh] overflow-y-auto p-5 sm:p-8 rounded-[2px] shadow-2xl space-y-5 sm:space-y-6"
           >
-            
             {/* Dossier Header */}
             <div className="flex items-start justify-between border-b border-[#E8E0D4] pb-3 sm:pb-4 gap-2">
               <div>

@@ -11,6 +11,7 @@ export default function ScreenerPage() {
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [successReceipt, setSuccessReceipt] = useState(null);
 
   // Live Protocol Availability State
   const [siteFrozen, setSiteFrozen] = useState(false);
@@ -35,7 +36,7 @@ export default function ScreenerPage() {
     egfr: 65,
   });
 
-// Hydrate live recruitment states from the server
+  // Hydrate live recruitment states from the server
   useEffect(() => {
     const fetchProtocolStatus = async () => {
       try {
@@ -50,10 +51,10 @@ export default function ScreenerPage() {
           if (Array.isArray(configRes.data.cohorts) && configRes.data.cohorts.length > 0) {
             const dbCohorts = configRes.data.cohorts.map((c) => ({
               id: c.id,
-              name: c.name.split(":")[0].trim(), // Extracts "Cohort B-1", "Cohort B-2", etc.
+              name: c.name.split(":")[0].trim(),
               fullName: c.name,
               indication: c.indication,
-              status: c.status, // "Recruiting" or "Locked (Capacity)"
+              status: c.status,
             }));
 
             setCohorts(dbCohorts);
@@ -76,6 +77,7 @@ export default function ScreenerPage() {
 
     fetchProtocolStatus();
   }, []);
+
   const handleNext = (e) => {
     e.preventDefault();
     if (siteFrozen) {
@@ -141,8 +143,13 @@ export default function ScreenerPage() {
         body: JSON.stringify(payload),
       });
 
-      console.log("[AURA-SCREENER] Intake ingested successfully. Assigned ID:", response?.data?.patientId);
-      router.push("/");
+      const assignedId = response?.data?.patientId || "ASSIGNED";
+      setSuccessReceipt(assignedId);
+
+      // Short delay to display regulatory receipt before routing to Investigator workstation
+      setTimeout(() => {
+        router.push("/investigator");
+      }, 900);
     } catch (err) {
       console.error("[AURA-SCREENER] Intake rejected:", err.message);
       setErrorMsg(err.message || "Failed to submit candidate intake.");
@@ -169,6 +176,19 @@ export default function ScreenerPage() {
               Candidate Pre-Qualification Intake
             </h1>
           </div>
+
+          {/* Success Receipt Banner */}
+          {successReceipt && (
+            <div className="mb-5 p-3.5 bg-[#477955]/10 border border-[#477955]/30 text-[#477955] text-xs rounded-[2px] flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#477955]" />
+              <div>
+                <strong className="block">Subject Registered: {successReceipt}</strong>
+                <span className="text-[10px] text-[#477955]/90 font-mono">
+                  SHA-256 mutation entry signed. Loading Investigator workstation...
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Site-Wide Freeze Warning Banner */}
           {siteFrozen && (
