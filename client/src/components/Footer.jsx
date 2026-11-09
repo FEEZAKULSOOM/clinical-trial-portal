@@ -19,7 +19,7 @@ export default function Footer() {
           {/* Column 1: System Identity */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-2">
-<Link href="/landing" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+<Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
   <span className="w-6 h-6 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px]">
     A
   </span>
