@@ -10,11 +10,10 @@ import dns from "dns";
 
 // Fix Node.js Windows SRV DNS resolution for MongoDB Atlas
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
-
 const initialCandidates = [
   {
     patientId: "#A-9402",
-    name: "Marcus Vance",
+    name: "Rohan Verma",
     age: 54,
     gender: "Male",
     cohort: "Cohort B-3",
@@ -32,7 +31,7 @@ const initialCandidates = [
   },
   {
     patientId: "#A-9401",
-    name: "Marcus Vance",
+    name: "Vikram Nair",
     age: 61,
     gender: "Male",
     cohort: "Cohort B-3",
@@ -50,7 +49,7 @@ const initialCandidates = [
   },
   {
     patientId: "#A-9404",
-    name: "Cohort Betin",
+    name: "Kavita Iyer",
     age: 48,
     gender: "Female",
     cohort: "Cohort B-2",
@@ -68,7 +67,7 @@ const initialCandidates = [
   },
   {
     patientId: "#A-9406",
-    name: "Marcus Vance",
+    name: "Arjun Kulkarni",
     age: 58,
     gender: "Male",
     cohort: "Cohort B-3",
@@ -105,10 +104,11 @@ async function seed() {
     const rawPayload = `${timestamp}|SYSTEM|GENESIS_SEED|ALL|INITIAL_DB|Initial clinical baseline seeded`;
     const hashDigest = crypto.createHash("sha256").update(rawPayload).digest("hex");
 
-    await AuditLog.create({
+
+await AuditLog.create({
       timestamp,
-      operator: "Hamza (Senior Eng)",
-      operatorRole: "Principal Systems Architect",
+      operator: "Nilesh Sahu",
+      operatorRole: "Site Administrator",
       action: "GENESIS_SEED",
       targetId: "SYSTEM",
       previousValue: "EMPTY",
@@ -116,7 +116,6 @@ async function seed() {
       reason: "Initial clinical staging environment setup",
       hashDigest,
     });
-
     console.log("[SEED] Created genesis 21 CFR Part 11 audit record.");
     console.log("[SEED] Seeding successful.");
     process.exit(0);

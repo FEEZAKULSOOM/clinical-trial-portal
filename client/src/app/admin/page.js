@@ -50,10 +50,10 @@ export default function AdminPortalPage() {
     { id: "cohort-b3", name: "Cohort B-3: EGFR Targeted (200mg)", indication: "Non-Small Cell Lung Cancer", quota: 50, status: "Recruiting" },
   ]);
 
-  const [teamMembers] = useState([
-    { id: "USR-01", name: "Dr. Sarah Lin", role: "Principal Investigator", email: "doctor@aura.org", canApprove: true, canExportAudit: true, status: "Active" },
-    { id: "USR-02", name: "Marcus Thorne", role: "Site Administrator", email: "admin@aura.org", canApprove: false, canExportAudit: true, status: "Active" },
-    { id: "USR-03", name: "FDA Lead Auditor", role: "Compliance Officer", email: "auditor@aura.org", canApprove: false, canExportAudit: true, status: "Read-Only" },
+const [teamMembers] = useState([
+    { id: "USR-01", name: "Dr. Aditya Raj", role: "Principal Investigator", email: "doctor@aura.org", canApprove: true, canExportAudit: true, status: "Active" },
+    { id: "USR-02", name: "Nilesh Sahu", role: "Site Administrator", email: "admin@aura.org", canApprove: false, canExportAudit: true, status: "Active" },
+    { id: "USR-03", name: "Gaurav", role: "Compliance Officer", email: "auditor@aura.org", canApprove: false, canExportAudit: true, status: "Read-Only" },
   ]);
 
   const loadAdminTelemetry = async () => {

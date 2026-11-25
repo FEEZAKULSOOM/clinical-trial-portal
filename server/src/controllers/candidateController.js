@@ -68,7 +68,7 @@ export const updateCandidateStatus = async (req, res) => {
     }
 
     const previousStatus = candidate.status;
-    const resolvedOperator = req.user?.name || operator || "Dr. Sarah Lin";
+    const resolvedOperator = req.user?.name || operator || "Dr. Aditya Raj";
     const resolvedRole = req.user?.role || operatorRole || "Principal Investigator";
     const trimmedReason = reason.trim();
 
@@ -131,7 +131,7 @@ export const toggleChecklistCriteria = async (req, res) => {
 
     const prevVal = Boolean(candidate.inclusionChecklist?.[key]);
     const nextVal = typeof value === "boolean" ? value : !prevVal;
-    const resolvedOperator = req.user?.name || operator || "Dr. Sarah Lin";
+    const resolvedOperator = req.user?.name || operator || "Dr. Aditya Raj";
     const resolvedRole = req.user?.role || operatorRole || "Clinical Research Coordinator";
 
     candidate.inclusionChecklist[key] = nextVal;
@@ -294,7 +294,7 @@ export const reassignCohort = async (req, res) => {
     }
 
     const previousCohort = candidate.cohort;
-    const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
+    const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
     const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
     const trimmedReason = reason.trim();
 
@@ -356,7 +356,7 @@ export const archiveCandidate = async (req, res) => {
     }
 
     const previousStatus = candidate.status;
-    const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
+    const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
     const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
     const trimmedReason = reason.trim();
 
