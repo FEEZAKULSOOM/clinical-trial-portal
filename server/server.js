@@ -20,7 +20,7 @@ connectDB();
 
 const app = express();
 
-// Required when deployed behind Render / Vercel reverse proxies so rate limiting tracks real client IPs
+// Required when deployed behind Render / Railway / Vercel reverse proxies so rate limiting tracks real client IPs
 app.set("trust proxy", 1);
 
 // Strict CORS configuration: required for httpOnly cookies and authorization credentials
@@ -28,23 +28,29 @@ const allowedOrigins = [
   process.env.CLIENT_URL,
   "http://localhost:3000",
   "https://clinical-trial-portal-tau.vercel.app",
-].filter(Boolean);
+]
+  .filter(Boolean)
+  .map((url) => url.replace(/\/+$/, ""));
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow server-to-server or tools without origin header (e.g., health checks)
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      const corsErr = new Error("Not allowed by CORS policy");
-      corsErr.statusCode = 403;
-      corsErr.code = "FORBIDDEN_ORIGIN";
-      return callback(corsErr);
-    },
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: (origin, callback) => {
+    const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : null;
+    // Allow server-to-server or tools without origin header (e.g., health checks)
+    if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
+      return callback(null, true);
+    }
+    const corsErr = new Error("Not allowed by CORS policy");
+    corsErr.statusCode = 403;
+    corsErr.code = "FORBIDDEN_ORIGIN";
+    return callback(corsErr);
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 
 app.use(express.json());
 app.use(cookieParser());
