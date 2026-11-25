@@ -1,5 +1,4 @@
 import express from "express";
-import cors from "cors";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
@@ -23,7 +22,7 @@ const app = express();
 // Required when deployed behind Render / Railway / Vercel reverse proxies so rate limiting tracks real client IPs
 app.set("trust proxy", 1);
 
-// Strict CORS configuration: required for httpOnly cookies and authorization credentials
+// Strict CORS & Preflight Middleware: runs first on every request
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "http://localhost:3000",
@@ -32,25 +31,32 @@ const allowedOrigins = [
   .filter(Boolean)
   .map((url) => url.replace(/\/+$/, ""));
 
-const corsOptions = {
-  origin: (origin, callback) => {
-    const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : null;
-    // Allow server-to-server or tools without origin header (e.g., health checks)
-    if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
-      return callback(null, true);
-    }
-    const corsErr = new Error("Not allowed by CORS policy");
-    corsErr.statusCode = 403;
-    corsErr.code = "FORBIDDEN_ORIGIN";
-    return callback(corsErr);
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-};
+app.use((req, res, next) => {
+  const origin = req.headers.origin ? req.headers.origin.replace(/\/+$/, "") : null;
 
-app.use(cors(corsOptions));
-app.options(/.*/, cors(corsOptions));
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  if (origin && !allowedOrigins.includes(origin)) {
+    return res.status(403).json({
+      success: false,
+      statusCode: 403,
+      error: "FORBIDDEN_ORIGIN",
+      message: `Origin not allowed by CORS policy: ${origin}`,
+    });
+  }
+
+  next();
+});
 
 app.use(express.json());
 app.use(cookieParser());
