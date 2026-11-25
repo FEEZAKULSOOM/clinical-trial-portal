@@ -23,10 +23,10 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const staffProfiles = [
+ const staffProfiles = [
     {
       id: "doctor",
-      name: "Dr. Sarah Lin",
+      name: "Dr. Aditya Raj",
       role: "INVESTIGATOR",
       displayRole: "Principal Investigator",
       email: "doctor@aura.org",
@@ -38,7 +38,7 @@ export default function LoginPage() {
     },
     {
       id: "admin",
-      name: "Marcus Thorne",
+      name: "Nilesh Sahu",
       role: "ADMIN",
       displayRole: "Site Administrator",
       email: "admin@aura.org",
@@ -50,7 +50,7 @@ export default function LoginPage() {
     },
     {
       id: "auditor",
-      name: "FDA Lead Auditor",
+      name: "Gaurav",
       role: "AUDITOR",
       displayRole: "Compliance Officer",
       email: "auditor@aura.org",
@@ -61,7 +61,6 @@ export default function LoginPage() {
       desc: "Read-only access to tamper-evident SHA-256 mutation ledgers and regulatory CSV exports.",
     },
   ];
-
   const handleSelectPreset = (p) => {
     setSelectedPreset(p.id);
     setEmail(p.email);
