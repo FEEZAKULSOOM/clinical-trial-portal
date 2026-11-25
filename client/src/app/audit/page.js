@@ -4,22 +4,17 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { auraFetch } from "@/lib/api";
-import { 
-  Download, 
-  Filter, 
-  ShieldCheck, 
-  RefreshCw, 
-  FileCode, 
-  X, 
-  Fingerprint, 
-  Key, 
-  CheckCircle2, 
+import {
+  Download,
+  Filter,
+  ShieldCheck,
+  RefreshCw,
+  X,
+  Fingerprint,
+  CheckCircle2,
   Lock,
-  ExternalLink
 } from "lucide-react";
 import { useAutoSync } from "@/hooks/useAutoSync";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export default function AuditLedgerPage() {
   const [mounted, setMounted] = useState(false);
@@ -27,12 +22,14 @@ export default function AuditLedgerPage() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [selectedAction, setSelectedAction] = useState("ALL");
   const [loading, setLoading] = useState(false);
-  
+  const [ledgerError, setLedgerError] = useState("");
+
   // Interactive Cryptographic Proof Inspection State
   const [inspectedLog, setInspectedLog] = useState(null);
 
   const fetchLogs = async () => {
     setLoading(true);
+    setLedgerError("");
     console.log(`[AURA-AUDIT] Fetching regulatory ledger records (Filter: ${selectedAction})...`);
 
     try {
@@ -44,6 +41,13 @@ export default function AuditLedgerPage() {
         setAuditLogs(json.data);
       }
     } catch (err) {
+      if (err.status === 401) {
+        setSession(null);
+      } else if (err.status === 403) {
+        setLedgerError("403 Forbidden: Your role is not authorized to view the 21 CFR Part 11 audit ledger.");
+      } else {
+        setLedgerError(err.message || "Unable to load audit ledger records.");
+      }
       console.warn("[AURA-AUDIT] Audit logs offline or endpoint rejected:", err.message);
     } finally {
       setLoading(false);
@@ -53,27 +57,34 @@ export default function AuditLedgerPage() {
   // 1. Initial fetch on mount or when action filter changes
   useEffect(() => {
     setMounted(true);
-    const saved = localStorage.getItem("aura_active_role");
-    if (saved) {
+
+    const syncAuthAndLogs = async () => {
       try {
-        setSession(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
+        const meRes = await auraFetch("/auth/me");
+        if (meRes?.success && meRes?.user) {
+          setSession(meRes.user);
+          await fetchLogs();
+          return;
+        }
+      } catch {
+        setSession(null);
       }
-    }
-    fetchLogs();
+    };
+
+    syncAuthAndLogs();
   }, [selectedAction]);
 
   // 2. Auto-sync hook at component top-level (NOT inside useEffect)
   useAutoSync(() => {
-    fetchLogs();
+    if (session) {
+      fetchLogs();
+    }
   }, 5000);
 
-  // 3. Fallback Client-Side RFC-4180 Regulatory CSV Export
-  const handleClientExportCSV = (e) => {
+  // 3. Client-Side RFC-4180 Regulatory CSV Export
+  const handleClientExportCSV = () => {
     if (!auditLogs || auditLogs.length === 0) return;
 
-    // Build standard regulatory CSV header
     const headers = [
       "Record ID",
       "Timestamp (UTC)",
@@ -84,7 +95,7 @@ export default function AuditLedgerPage() {
       "Previous State",
       "New State",
       "Regulatory Justification Reason",
-      "SHA-256 Cryptographic Hash"
+      "SHA-256 Cryptographic Hash",
     ];
 
     const rows = auditLogs.map((log) => [
@@ -97,10 +108,11 @@ export default function AuditLedgerPage() {
       `"${(log.previousValue || JSON.stringify(log.diff?.previous || "N/A")).replace(/"/g, '""')}"`,
       `"${(log.newValue || JSON.stringify(log.diff?.current || "N/A")).replace(/"/g, '""')}"`,
       `"${(log.reason || "Protocol mutation recorded").replace(/"/g, '""')}"`,
-      `"${log.hashDigest || log.sha256Digest || log.hash || "UNHASHED"}"`
+      `"${log.hashDigest || log.sha256Digest || log.hash || "UNHASHED"}"`,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -138,6 +150,12 @@ export default function AuditLedgerPage() {
         </main>
       ) : (
         <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1720px] mx-auto w-full space-y-4 sm:space-y-5">
+          {ledgerError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]">
+              {ledgerError}
+            </div>
+          )}
+
           {/* Page Banner */}
           <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
@@ -226,8 +244,18 @@ export default function AuditLedgerPage() {
                   ) : (
                     auditLogs.map((log) => {
                       const hash = log.hashDigest || log.sha256Digest || log.hash || "";
-                      const prevVal = log.previousValue !== undefined ? log.previousValue : (typeof log.diff === "object" ? JSON.stringify(log.diff?.previous || "N/A") : "N/A");
-                      const nextVal = log.newValue !== undefined ? log.newValue : (typeof log.diff === "object" ? JSON.stringify(log.diff?.current || log.diff || "N/A") : "N/A");
+                      const prevVal =
+                        log.previousValue !== undefined
+                          ? log.previousValue
+                          : typeof log.diff === "object"
+                          ? JSON.stringify(log.diff?.previous || "N/A")
+                          : "N/A";
+                      const nextVal =
+                        log.newValue !== undefined
+                          ? log.newValue
+                          : typeof log.diff === "object"
+                          ? JSON.stringify(log.diff?.current || log.diff || "N/A")
+                          : "N/A";
 
                       return (
                         <tr key={log._id || hash || log.timestamp} className="hover:bg-[#FAF7F2]/60 transition-colors">
@@ -240,7 +268,9 @@ export default function AuditLedgerPage() {
                           </td>
                           <td className="py-3 font-semibold font-sans text-[#1C1917] whitespace-nowrap">
                             {log.operator || "System"}
-                            <span className="block text-[9px] text-[#9E9484] font-mono">{log.operatorRole || "Audit Daemon"}</span>
+                            <span className="block text-[9px] text-[#9E9484] font-mono">
+                              {log.operatorRole || "Audit Daemon"}
+                            </span>
                           </td>
                           <td className="py-3 whitespace-nowrap">
                             <span
@@ -261,7 +291,8 @@ export default function AuditLedgerPage() {
                           </td>
                           <td className="py-3 text-[#1C1917] font-bold whitespace-nowrap">{log.targetId || "N/A"}</td>
                           <td className="py-3 text-[#9E9484] whitespace-nowrap">
-                            {String(prevVal)} ➔ <span className="text-[#1C1917] font-semibold">{String(nextVal)}</span>
+                            {String(prevVal)} ➔{" "}
+                            <span className="text-[#1C1917] font-semibold">{String(nextVal)}</span>
                           </td>
                           <td className="py-3 text-[#9E9484] font-sans max-w-[200px] truncate" title={log.reason}>
                             {log.reason || "Protocol mutation recorded"}
@@ -289,8 +320,6 @@ export default function AuditLedgerPage() {
           {inspectedLog && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 z-50">
               <div className="bg-white border border-[#E8E0D4] max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
-                
-                {/* Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4]">
                   <div className="flex items-center gap-2">
                     <Fingerprint className="w-4 h-4 text-[#D96538]" />
@@ -298,21 +327,22 @@ export default function AuditLedgerPage() {
                       21 CFR Part 11 Cryptographic Attestation Proof
                     </span>
                   </div>
-                  <button 
-                    onClick={() => setInspectedLog(null)} 
+                  <button
+                    onClick={() => setInspectedLog(null)}
                     className="text-[#9E9484] hover:text-[#1C1917] transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Status Badge */}
                 <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#477955]" />
                     <div>
                       <span className="text-xs font-bold text-[#1C1917] block">Ledger Hash Digest Validated</span>
-                      <span className="text-[10px] text-[#9E9484] font-mono">Algorithm: SHA-256 with HMAC Electronic Signature</span>
+                      <span className="text-[10px] text-[#9E9484] font-mono">
+                        Algorithm: SHA-256 with HMAC Electronic Signature
+                      </span>
                     </div>
                   </div>
                   <span className="text-[10px] font-mono bg-[#477955]/10 text-[#477955] px-2 py-0.5 rounded-[2px] font-bold">
@@ -320,7 +350,6 @@ export default function AuditLedgerPage() {
                   </span>
                 </div>
 
-                {/* Payload Breakdown */}
                 <div className="space-y-3 text-xs font-mono">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-[#9E9484] block mb-1">
@@ -333,15 +362,27 @@ export default function AuditLedgerPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
-                      <span className="text-[10px] font-bold text-[#9E9484] uppercase block">Authenticated Operator</span>
-                      <span className="text-[#1C1917] font-semibold text-xs mt-0.5 block">{inspectedLog.operator || "SYSTEM"}</span>
-                      <span className="text-[10px] text-[#9E9484] block">{inspectedLog.operatorRole || "Daemon"}</span>
+                      <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
+                        Authenticated Operator
+                      </span>
+                      <span className="text-[#1C1917] font-semibold text-xs mt-0.5 block">
+                        {inspectedLog.operator || "SYSTEM"}
+                      </span>
+                      <span className="text-[10px] text-[#9E9484] block">
+                        {inspectedLog.operatorRole || "Daemon"}
+                      </span>
                     </div>
 
                     <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
-                      <span className="text-[10px] font-bold text-[#9E9484] uppercase block">Target Entity Reference</span>
-                      <span className="text-[#1C1917] font-bold text-xs mt-0.5 block">{inspectedLog.targetId || "N/A"}</span>
-                      <span className="text-[10px] text-[#D96538] block font-semibold">{inspectedLog.action}</span>
+                      <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
+                        Target Entity Reference
+                      </span>
+                      <span className="text-[#1C1917] font-bold text-xs mt-0.5 block">
+                        {inspectedLog.targetId || "N/A"}
+                      </span>
+                      <span className="text-[10px] text-[#D96538] block font-semibold">
+                        {inspectedLog.action}
+                      </span>
                     </div>
                   </div>
 
@@ -360,17 +401,24 @@ export default function AuditLedgerPage() {
                     </span>
                     <div className="flex items-center gap-2 text-xs">
                       <span className="bg-red-50 text-red-700 px-1.5 py-0.5 rounded-[2px] border border-red-200">
-                        {String(inspectedLog.previousValue !== undefined ? inspectedLog.previousValue : (inspectedLog.diff?.previous || "NULL"))}
+                        {String(
+                          inspectedLog.previousValue !== undefined
+                            ? inspectedLog.previousValue
+                            : inspectedLog.diff?.previous || "NULL"
+                        )}
                       </span>
                       <span className="text-[#9E9484]">➔</span>
                       <span className="bg-green-50 text-green-700 px-1.5 py-0.5 rounded-[2px] border border-green-200 font-bold">
-                        {String(inspectedLog.newValue !== undefined ? inspectedLog.newValue : (inspectedLog.diff?.current || inspectedLog.diff || "UPDATED"))}
+                        {String(
+                          inspectedLog.newValue !== undefined
+                            ? inspectedLog.newValue
+                            : inspectedLog.diff?.current || inspectedLog.diff || "UPDATED"
+                        )}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Close Button */}
                 <div className="pt-2 border-t border-[#E8E0D4] flex justify-end">
                   <button
                     onClick={() => setInspectedLog(null)}
@@ -379,11 +427,9 @@ export default function AuditLedgerPage() {
                     Close Proof Inspector
                   </button>
                 </div>
-
               </div>
             </div>
           )}
-
         </main>
       )}
     </div>

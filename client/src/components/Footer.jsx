@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ShieldCheck, Activity, Database, ExternalLink, FileText } from "lucide-react";
+import { ShieldCheck, Activity, Database, FileText } from "lucide-react";
 
 export default function Footer() {
   const [currentYear, setCurrentYear] = useState(2026);
@@ -15,24 +15,23 @@ export default function Footer() {
     <footer className="w-full bg-[#FAF7F2] border-t border-[#E8E0D4] text-[#1C1917] print:hidden">
       <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 text-xs">
-          
           {/* Column 1: System Identity */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-2">
-<Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-  <span className="w-6 h-6 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px]">
-    A
-  </span>
-  <span className="font-bold tracking-tight text-sm text-[#1C1917]">
-    AURA CTMS
-  </span>
-</Link>
+              <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+                <span className="w-6 h-6 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px]">
+                  A
+                </span>
+                <span className="font-bold tracking-tight text-sm text-[#1C1917]">
+                  AURA CTMS
+                </span>
+              </Link>
             </div>
             <p className="text-[#9E9484] text-[11px] leading-relaxed">
               Phase II Clinical Trial Management System & Telemetry Platform. Protocol AURA-2026-ONC.
             </p>
             <div className="flex items-center gap-2 pt-1 font-mono text-[10px] text-[#477955]">
-              <span className="w-2 h-2 rounded-full bg-[#477955] animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-[#477955] animate-pulse" />
               <span>All Systems Operational (US-MA-001)</span>
             </div>
           </div>
@@ -74,11 +73,11 @@ export default function Footer() {
             <ul className="space-y-1.5 text-[11px] font-mono text-[#9E9484]">
               <li className="flex items-center gap-1.5 text-[#1C1917]">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#477955]" />
-                <span>FDA 21 CFR Part 11 Compliant</span>
+                <span>21 CFR Part 11 Architecture</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5 text-[#D96538]" />
-                <span>ICH-GCP E6(R2) Guidelines</span>
+                <span>ICH-GCP E6(R2) Aligned</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <Database className="w-3.5 h-3.5 text-[#9E9484]" />
@@ -105,7 +104,6 @@ export default function Footer() {
               </div>
             </div>
           </div>
-
         </div>
 
         {/* Bottom Bar: Copyright & Attribution */}

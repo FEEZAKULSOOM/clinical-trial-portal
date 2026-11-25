@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import { auraFetch } from "@/lib/api";
-import { ShieldCheck, ArrowRight, ArrowLeft, CheckCircle2, Lock, AlertTriangle } from "lucide-react";
+import { ArrowRight, ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 
 export default function ScreenerPage() {
   const router = useRouter();
@@ -47,7 +47,6 @@ export default function ScreenerPage() {
             setSiteFrozen(Boolean(configRes.data.siteFrozen));
           }
 
-          // Hydrate live cohort lock states from MongoDB
           if (Array.isArray(configRes.data.cohorts) && configRes.data.cohorts.length > 0) {
             const dbCohorts = configRes.data.cohorts.map((c) => ({
               id: c.id,
@@ -59,7 +58,6 @@ export default function ScreenerPage() {
 
             setCohorts(dbCohorts);
 
-            // Auto-select first active cohort if the default happens to be locked
             const firstActive = dbCohorts.find((c) => c.status === "Recruiting");
             if (firstActive) {
               setFormData((prev) => ({
@@ -81,7 +79,7 @@ export default function ScreenerPage() {
   const handleNext = (e) => {
     e.preventDefault();
     if (siteFrozen) {
-      setErrorMsg("Protocol intake is presently frozen by Site Administration under 21 CFR Part 11.");
+      setErrorMsg("403 Forbidden: Protocol intake is presently frozen by Site Administration under 21 CFR Part 11.");
       return;
     }
     if (!formData.name.trim() || !formData.age) {
@@ -96,13 +94,13 @@ export default function ScreenerPage() {
     e.preventDefault();
 
     if (siteFrozen) {
-      setErrorMsg("Intake rejected: Site-wide recruitment freeze is active.");
+      setErrorMsg("403 Forbidden: Site-wide recruitment freeze is active.");
       return;
     }
 
     const selectedCohortObj = cohorts.find((c) => c.name === formData.cohort);
     if (selectedCohortObj && selectedCohortObj.status !== "Recruiting") {
-      setErrorMsg(`Intake rejected: ${formData.cohort} is currently locked against enrollment.`);
+      setErrorMsg(`403 Forbidden: ${formData.cohort} is currently locked against enrollment.`);
       return;
     }
 
@@ -146,13 +144,18 @@ export default function ScreenerPage() {
       const assignedId = response?.data?.patientId || "ASSIGNED";
       setSuccessReceipt(assignedId);
 
-      // Short delay to display regulatory receipt before routing to Investigator workstation
       setTimeout(() => {
         router.push("/investigator");
       }, 900);
     } catch (err) {
       console.error("[AURA-SCREENER] Intake rejected:", err.message);
-      setErrorMsg(err.message || "Failed to submit candidate intake.");
+      if (err.status === 409) {
+        setErrorMsg(`409 Conflict: ${err.message || "Cohort enrollment quota reached."}`);
+      } else if (err.status === 403) {
+        setErrorMsg(`403 Forbidden: ${err.message || "Intake locked by protocol rules."}`);
+      } else {
+        setErrorMsg(err.message || "Failed to submit candidate intake.");
+      }
     } finally {
       setSubmitting(false);
     }

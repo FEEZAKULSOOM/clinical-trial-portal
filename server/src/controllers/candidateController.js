@@ -1,10 +1,29 @@
-import Candidate from "../models/Candidate.js";
-import { logAuditEvent } from "../utils/auditLogger.js";
-import Alert from "../models/Alert.js";
-
 import crypto from "crypto";
+import Candidate from "../models/Candidate.js";
+import SiteConfig from "../models/SiteConfig.js";
+import Alert from "../models/Alert.js";
 import AuditLog from "../models/AuditLog.js";
+import { logAuditEvent } from "../utils/auditLogger.js";
 
+const createAuditDigest = ({ timestamp, operator, action, targetId, previousValue, newValue, reason }) => {
+  const payload = `${timestamp.toISOString()}|${operator}|${action}|${targetId}|${previousValue}|${newValue}|${reason}`;
+  return crypto.createHash("sha256").update(payload).digest("hex");
+};
+
+const findCandidateByParam = async (rawId) => {
+  const decodedId = decodeURIComponent(rawId || "").trim();
+  const cleanId = decodedId.replace(/^#/, "");
+  const withHash = `#${cleanId}`;
+
+  return Candidate.findOne({
+    $or: [
+      { patientId: decodedId },
+      { patientId: withHash },
+      { patientId: cleanId },
+      { patientId: rawId },
+    ],
+  });
+};
 
 // GET /api/candidates
 export const getCandidates = async (req, res) => {
@@ -19,7 +38,7 @@ export const getCandidates = async (req, res) => {
 // GET /api/candidates/:id
 export const getCandidateById = async (req, res) => {
   try {
-    const candidate = await Candidate.findOne({ patientId: req.params.id });
+    const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
       return res.status(404).json({ success: false, message: "Candidate dossier not found" });
     }
@@ -32,34 +51,46 @@ export const getCandidateById = async (req, res) => {
 // PATCH /api/candidates/:id/status
 export const updateCandidateStatus = async (req, res) => {
   try {
-    const { status, reason, operator } = req.body;
-    const patientId = decodeURIComponent(req.params.id);
-    console.log(`[AURA-SERVER] Updating status for: ${patientId} to ${status}`);
+    const { status, reason, operator, operatorRole } = req.body;
+    if (!status) {
+      return res.status(400).json({ success: false, message: "Target status is required." });
+    }
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "21 CFR Part 11 violation: Mandatory justification reason required.",
+      });
+    }
 
-    const candidate = await Candidate.findOne({ patientId });
+    const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
       return res.status(404).json({ success: false, message: "Candidate not found" });
     }
 
     const previousStatus = candidate.status;
+    const resolvedOperator = req.user?.name || operator || "Dr. Sarah Lin";
+    const resolvedRole = req.user?.role || operatorRole || "Principal Investigator";
+    const trimmedReason = reason.trim();
+
     candidate.status = status;
     candidate.lastUpdated = "Just now";
     await candidate.save();
 
     await logAuditEvent({
-      operator: operator || "Dr. Sarah Lin",
-      operatorRole: "Principal Investigator",
+      operator: resolvedOperator,
+      operatorRole: resolvedRole,
       action: "UPDATE_STATUS",
       targetId: candidate.patientId,
       previousValue: previousStatus,
       newValue: status,
-      reason: reason || "Manual protocol review gate",
+      reason: trimmedReason,
     });
-if (status === "Active") {
+
+    if (status === "Active") {
       await Alert.create({
         type: "AUDIT",
         title: "Subject Enrolled in Phase II",
-        detail: `${candidate.patientId} granted protocol clearance by ${operator || "Dr. Sarah Lin"}.`,
+        detail: `${candidate.patientId} granted protocol clearance by ${resolvedOperator}.`,
         patientId: candidate.patientId,
       });
     } else if (status === "Pending") {
@@ -70,6 +101,7 @@ if (status === "Active") {
         patientId: candidate.patientId,
       });
     }
+
     res.status(200).json({ success: true, data: candidate });
   } catch (error) {
     console.error("[AURA-SERVER] Status update failure:", error.message);
@@ -80,25 +112,39 @@ if (status === "Active") {
 // PATCH /api/candidates/:id/checklist
 export const toggleChecklistCriteria = async (req, res) => {
   try {
-    const { key, value, operator } = req.body;
-    const candidate = await Candidate.findOne({ patientId: req.params.id });
+    const { key, value, operator, operatorRole } = req.body;
+    const allowedKeys = [
+      "ageVerified",
+      "biomarkerVerified",
+      "priorTherapyCompleted",
+      "noBrainMetastases",
+    ];
 
+    if (!allowedKeys.includes(key)) {
+      return res.status(400).json({ success: false, message: "Invalid checklist criterion key." });
+    }
+
+    const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
       return res.status(404).json({ success: false, message: "Candidate not found" });
     }
 
-    const prevVal = candidate.inclusionChecklist[key];
-    candidate.inclusionChecklist[key] = value;
+    const prevVal = Boolean(candidate.inclusionChecklist?.[key]);
+    const nextVal = typeof value === "boolean" ? value : !prevVal;
+    const resolvedOperator = req.user?.name || operator || "Dr. Sarah Lin";
+    const resolvedRole = req.user?.role || operatorRole || "Clinical Research Coordinator";
+
+    candidate.inclusionChecklist[key] = nextVal;
     candidate.lastUpdated = "Just now";
     await candidate.save();
 
     await logAuditEvent({
-      operator: operator || "Dr. Sarah Lin",
-      operatorRole: "Clinical Research Coordinator",
+      operator: resolvedOperator,
+      operatorRole: resolvedRole,
       action: "CHECKLIST_TOGGLE",
       targetId: candidate.patientId,
       previousValue: `${key}:${prevVal}`,
-      newValue: `${key}:${value}`,
+      newValue: `${key}:${nextVal}`,
       reason: "Clinical checklist verification",
     });
 
@@ -109,19 +155,55 @@ export const toggleChecklistCriteria = async (req, res) => {
 };
 
 // POST /api/candidates/screen
-// POST /api/candidates/screen
 export const screenAndRegister = async (req, res) => {
   console.log("[AURA-SERVER] [INTAKE] Received pre-qualification submission:", req.body?.name);
 
   try {
-    const { name, age, gender, indication, biomarkers, checklist } = req.body;
+    const { name, age, gender, indication, biomarkers, checklist, cohort } = req.body;
 
-    // Find the candidate with the highest #A-XXXX numeric patientId
+    // 1. Enforce site-wide freeze and cohort lock/quota rules on the server
+    const config = await SiteConfig.findOne();
+    if (config?.siteFrozen) {
+      return res.status(403).json({
+        success: false,
+        message: "Site-wide recruitment freeze is active. New candidate intake is locked.",
+      });
+    }
+
+    const requestedCohort = cohort || "Cohort B-3";
+    const matchedCohort = config?.cohorts?.find((c) => {
+      const shortName = c.name.split(":")[0].trim();
+      return c.id === requestedCohort || c.name === requestedCohort || shortName === requestedCohort;
+    });
+
+    if (matchedCohort) {
+      if (matchedCohort.status !== "Recruiting") {
+        return res.status(403).json({
+          success: false,
+          message: `${matchedCohort.name} is currently ${matchedCohort.status}. Intake is locked.`,
+        });
+      }
+
+      const cohortKey = matchedCohort.name.split(":")[0].trim();
+      const activeEnrolledCount = await Candidate.countDocuments({
+        cohort: { $in: [cohortKey, matchedCohort.name, matchedCohort.id] },
+        status: { $in: ["Active", "Enrolled"] },
+      });
+
+      if (typeof matchedCohort.quota === "number" && activeEnrolledCount >= matchedCohort.quota) {
+        return res.status(409).json({
+          success: false,
+          message: `${cohortKey} has reached its enrollment quota (${matchedCohort.quota}).`,
+        });
+      }
+    }
+
+    // 2. Find highest #A-XXXX numeric patientId
     const lastCandidate = await Candidate.findOne({ patientId: /^#A-\d+$/ })
       .sort({ patientId: -1 })
       .collation({ locale: "en_US", numericOrdering: true });
 
-    let nextNum = 9407; // Safe starting increment above baseline seeds
+    let nextNum = 9407;
     if (lastCandidate && lastCandidate.patientId) {
       const parsedNum = parseInt(lastCandidate.patientId.replace("#A-", ""), 10);
       if (!isNaN(parsedNum)) {
@@ -130,15 +212,15 @@ export const screenAndRegister = async (req, res) => {
     }
 
     const generatedId = `#A-${nextNum}`;
-    console.log(`[AURA-SERVER] [INTAKE] Generated collision-free ID: ${generatedId}`);
+    const resolvedCohortName = matchedCohort ? matchedCohort.name.split(":")[0].trim() : requestedCohort;
 
     const newCandidate = await Candidate.create({
       patientId: generatedId,
       name: name || "Anonymous Candidate",
       age: Number(age) || 45,
       gender: gender || "Other",
-      indication: indication || "Stage II Non-Small Cell Lung Cancer",
-      cohort: req.body.cohort || "Cohort B-3",
+      indication: indication || matchedCohort?.indication || "Stage II Non-Small Cell Lung Cancer",
+      cohort: resolvedCohortName,
       vitals: req.body.vitals || {
         heartRate: 72,
         temp: "98.6°F",
@@ -155,7 +237,7 @@ export const screenAndRegister = async (req, res) => {
       status: "Screening",
       lastUpdated: "Just now",
     });
-    // Automatic Clinical Safety & Intake Alert Generation
+
     const glucoseVal = Number(newCandidate.biomarkers?.glucose) || 0;
     const egfrVal = Number(newCandidate.biomarkers?.egfr) || 0;
 
@@ -166,7 +248,6 @@ export const screenAndRegister = async (req, res) => {
         detail: `Subject ${generatedId} logged abnormal readings (Glucose: ${glucoseVal} mg/dL, EGFR: ${egfrVal}).`,
         patientId: generatedId,
       });
-      console.log(`[AURA-SERVER] [ALERT-GEN] Safety anomaly alert created for ${generatedId}`);
     } else {
       await Alert.create({
         type: "ALERT",
@@ -176,9 +257,6 @@ export const screenAndRegister = async (req, res) => {
       });
     }
 
-    console.log(`[AURA-SERVER] [INTAKE] Stored record in Atlas for ID: ${generatedId}`);
-
-    // Commit 21 CFR Part 11 Audit entry
     await logAuditEvent({
       operator: "SYSTEM_PRESCREENER",
       operatorRole: "Automated Screening Engine",
@@ -189,8 +267,6 @@ export const screenAndRegister = async (req, res) => {
       reason: `Patient self-qualification registered for ${newCandidate.indication}`,
     });
 
-    console.log(`[AURA-SERVER] [AUDIT] Hashed genesis event committed to audit ledger.`);
-
     return res.status(201).json({ success: true, data: newCandidate });
   } catch (error) {
     console.error("[AURA-SERVER] [INTAKE-FAIL] Insertion error:", error.message);
@@ -198,21 +274,13 @@ export const screenAndRegister = async (req, res) => {
   }
 };
 
-
-
-
 // PATCH /api/candidates/:id/reassign-cohort
 export const reassignCohort = async (req, res) => {
   try {
-    const rawParam = req.params.id || req.params.patientId || "";
-    // Decode in case it arrived as %23A-9405
-    const decodedId = decodeURIComponent(rawParam).trim();
-    // Normalize with and without '#'
-    const cleanId = decodedId.replace(/^#/, "");
-    const withHash = `#${cleanId}`;
-
     const { newCohort, operator, operatorRole, reason } = req.body;
-
+    if (!newCohort) {
+      return res.status(400).json({ success: false, message: "Destination cohort is required." });
+    }
     if (!reason || !reason.trim()) {
       return res.status(400).json({
         success: false,
@@ -220,52 +288,50 @@ export const reassignCohort = async (req, res) => {
       });
     }
 
-    // Search across patientId (#A-9405, A-9405, rawParam) or MongoDB _id
-    const candidate = await Candidate.findOne({
-      $or: [
-        { patientId: decodedId },
-        { patientId: withHash },
-        { patientId: cleanId },
-        { patientId: rawParam },
-      ],
-    });
-
+    const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      console.warn(`[AURA-SERVER] Reassign target not found. Looked for: [${decodedId}, ${withHash}, ${cleanId}]`);
       return res.status(404).json({ success: false, message: "Candidate not found." });
     }
 
     const previousCohort = candidate.cohort;
+    const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
+    const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
+    const trimmedReason = reason.trim();
+
     candidate.cohort = newCohort;
     candidate.lastUpdated = "Just now";
     await candidate.save();
 
-    // 21 CFR Part 11 Cryptographic Audit Log
     const timestamp = new Date();
-    const payloadString = `${timestamp.toISOString()}|${operator || "Marcus Thorne"}|COHORT_REASSIGN|${candidate.patientId}|${previousCohort}|${newCohort}`;
-    const hashDigest = crypto.createHash("sha256").update(payloadString).digest("hex");
-
-    await AuditLog.create({
-      operator: operator || "Marcus Thorne",
-      operatorRole: operatorRole || "Site Administrator",
+    const hashDigest = createAuditDigest({
+      timestamp,
+      operator: resolvedOperator,
       action: "COHORT_REASSIGN",
       targetId: candidate.patientId,
       previousValue: previousCohort,
       newValue: newCohort,
-      reason: reason.trim(),
+      reason: trimmedReason,
+    });
+
+    await AuditLog.create({
+      operator: resolvedOperator,
+      operatorRole: resolvedRole,
+      action: "COHORT_REASSIGN",
+      targetId: candidate.patientId,
+      previousValue: previousCohort,
+      newValue: newCohort,
+      reason: trimmedReason,
       timestamp,
       hashDigest,
     });
 
-    // Alert record for notification stream
     await Alert.create({
       type: "AUDIT",
       title: "Subject Cohort Reassigned",
-      detail: `Subject ${candidate.patientId} reassigned from ${previousCohort} to ${newCohort}. Reason: ${reason}`,
+      detail: `Subject ${candidate.patientId} reassigned from ${previousCohort} to ${newCohort}. Reason: ${trimmedReason}`,
       patientId: candidate.patientId,
     });
 
-    console.log(`[AURA-SERVER] [REASSIGN] ${candidate.patientId} moved from ${previousCohort} -> ${newCohort}`);
     res.status(200).json({ success: true, data: candidate });
   } catch (err) {
     console.error("[AURA-SERVER] [REASSIGN-ERR]", err.message);
@@ -276,13 +342,7 @@ export const reassignCohort = async (req, res) => {
 // POST /api/candidates/:id/archive
 export const archiveCandidate = async (req, res) => {
   try {
-    const rawParam = req.params.id || req.params.patientId || "";
-    const decodedId = decodeURIComponent(rawParam).trim();
-    const cleanId = decodedId.replace(/^#/, "");
-    const withHash = `#${cleanId}`;
-
     const { operator, operatorRole, reason } = req.body;
-
     if (!reason || !reason.trim()) {
       return res.status(400).json({
         success: false,
@@ -290,37 +350,39 @@ export const archiveCandidate = async (req, res) => {
       });
     }
 
-    const candidate = await Candidate.findOne({
-      $or: [
-        { patientId: decodedId },
-        { patientId: withHash },
-        { patientId: cleanId },
-        { patientId: rawParam },
-      ],
-    });
-
+    const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      console.warn(`[AURA-SERVER] Archive target not found. Looked for: [${decodedId}, ${withHash}]`);
       return res.status(404).json({ success: false, message: "Candidate not found." });
     }
 
     const previousStatus = candidate.status;
+    const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
+    const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
+    const trimmedReason = reason.trim();
+
     candidate.status = "Archived";
     candidate.lastUpdated = "Archived";
     await candidate.save();
 
     const timestamp = new Date();
-    const payloadString = `${timestamp.toISOString()}|${operator || "Marcus Thorne"}|SUBJECT_ARCHIVE|${candidate.patientId}|${previousStatus}|Archived`;
-    const hashDigest = crypto.createHash("sha256").update(payloadString).digest("hex");
-
-    await AuditLog.create({
-      operator: operator || "Marcus Thorne",
-      operatorRole: operatorRole || "Site Administrator",
+    const hashDigest = createAuditDigest({
+      timestamp,
+      operator: resolvedOperator,
       action: "SUBJECT_ARCHIVE",
       targetId: candidate.patientId,
       previousValue: previousStatus,
       newValue: "Archived",
-      reason: reason.trim(),
+      reason: trimmedReason,
+    });
+
+    await AuditLog.create({
+      operator: resolvedOperator,
+      operatorRole: resolvedRole,
+      action: "SUBJECT_ARCHIVE",
+      targetId: candidate.patientId,
+      previousValue: previousStatus,
+      newValue: "Archived",
+      reason: trimmedReason,
       timestamp,
       hashDigest,
     });
@@ -328,11 +390,10 @@ export const archiveCandidate = async (req, res) => {
     await Alert.create({
       type: "SAFETY",
       title: "Subject Archived / Withdrawn",
-      detail: `${candidate.patientId} archived from active protocol arms. Reason: ${reason}`,
+      detail: `${candidate.patientId} archived from active protocol arms. Reason: ${trimmedReason}`,
       patientId: candidate.patientId,
     });
 
-    console.log(`[AURA-SERVER] [ARCHIVE] ${candidate.patientId} successfully archived.`);
     res.status(200).json({ success: true, message: "Subject archived under regulatory log.", data: candidate });
   } catch (err) {
     console.error("[AURA-SERVER] [ARCHIVE-ERR]", err.message);

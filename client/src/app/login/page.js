@@ -3,15 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { 
-  ShieldCheck, 
-  Stethoscope, 
-  UserCog, 
-  Shield, 
-  ArrowRight, 
+import {
+  ShieldCheck,
+  Stethoscope,
+  UserCog,
+  Shield,
+  ArrowRight,
   KeyRound,
   Mail,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 import { auraFetch } from "@/lib/api";
 
@@ -34,7 +34,7 @@ export default function LoginPage() {
       targetPath: "/investigator",
       icon: Stethoscope,
       isAdmin: false,
-      desc: "Patient dossiers, baseline biomarkers, telemetry monitoring, and Phase II inclusion sign-off."
+      desc: "Patient dossiers, baseline biomarkers, telemetry monitoring, and Phase II inclusion sign-off.",
     },
     {
       id: "admin",
@@ -46,7 +46,7 @@ export default function LoginPage() {
       targetPath: "/admin",
       icon: UserCog,
       isAdmin: true,
-      desc: "Protocol freeze gates, cohort quota capacity overrides, and operator role delegation."
+      desc: "Protocol freeze gates, cohort quota capacity overrides, and operator role delegation.",
     },
     {
       id: "auditor",
@@ -58,14 +58,14 @@ export default function LoginPage() {
       targetPath: "/audit",
       icon: Shield,
       isAdmin: false,
-      desc: "Read-only access to tamper-evident SHA-256 mutation ledgers and regulatory CSV exports."
-    }
+      desc: "Read-only access to tamper-evident SHA-256 mutation ledgers and regulatory CSV exports.",
+    },
   ];
 
   const handleSelectPreset = (p) => {
     setSelectedPreset(p.id);
     setEmail(p.email);
-    setPassword(""); // Keep password blank so the user must type it
+    setPassword("");
     setErrorMsg("");
   };
 
@@ -81,30 +81,14 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      // 1. Send credentials to Node/Express backend for bcrypt + JWT verification
       const res = await auraFetch("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), password: password.trim() }),
       });
 
       if (res.success && res.user) {
-        // 2. Persist client-side display session
         const normalizedRole = (res.user.role || "").toUpperCase();
-        const authSession = {
-          id: res.user.id,
-          name: res.user.name,
-          email: res.user.email,
-          role: res.user.role,
-          title: res.user.title,
-          badge: normalizedRole === "ADMIN" ? "Admin" : normalizedRole === "INVESTIGATOR" ? "Doctor" : "Auditor",
-          isAdmin: normalizedRole === "ADMIN",
-          siteId: res.user.siteId || "US-MA-001",
-          authenticatedAt: new Date().toISOString()
-        };
 
-        localStorage.setItem("aura_active_role", JSON.stringify(authSession));
-
-        // 3. Strict redirect to the assigned clinical workstation
         if (normalizedRole === "ADMIN") {
           router.push("/admin");
         } else if (normalizedRole === "AUDITOR") {
@@ -114,7 +98,6 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
-      // Captures 401 Unauthorized from bcrypt.compare failure
       setErrorMsg(err.message || "Invalid institutional credentials. Incorrect password.");
     } finally {
       setSubmitting(false);
@@ -123,7 +106,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col justify-between font-sans">
-      
       {/* Top Branding Header */}
       <header className="border-b border-[#E8E0D4] bg-white px-4 md:px-8 py-3.5 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5">
@@ -151,7 +133,6 @@ export default function LoginPage() {
       {/* Main Authentication Card */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-6">
         <div className="max-w-xl w-full bg-white border border-[#E8E0D4] rounded-[2px] shadow-sm p-6 sm:p-8 space-y-6">
-          
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#477955]" />
@@ -265,7 +246,6 @@ export default function LoginPage() {
             <span>Protocol: AURA-2026-ONC</span>
             <span>Cryptographic Session TTL: 8 Hours</span>
           </div>
-
         </div>
       </main>
 
@@ -273,7 +253,6 @@ export default function LoginPage() {
       <footer className="border-t border-[#E8E0D4] bg-white p-4 text-center text-[10px] text-[#9E9484] font-mono">
         Authorized personnel only. Access is continuously logged and verified against the 21 CFR Part 11 SHA-256 mutation ledger.
       </footer>
-
     </div>
   );
 }

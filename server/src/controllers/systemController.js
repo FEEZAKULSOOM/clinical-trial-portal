@@ -1,7 +1,7 @@
+import crypto from "crypto";
 import Alert from "../models/Alert.js";
 import SiteConfig from "../models/SiteConfig.js";
 import AuditLog from "../models/AuditLog.js";
-import crypto from "crypto";
 
 // GET /api/alerts - Fetch all recent clinical alerts
 export const getAlerts = async (req, res) => {
@@ -45,37 +45,57 @@ export const getSiteConfig = async (req, res) => {
 // PUT /api/config - Update trial site configuration & global freeze
 export const updateSiteConfig = async (req, res) => {
   try {
-    const { siteId, telemetryRate, enforce21CFR11, alertThreshold, siteFrozen, operator, reason } = req.body;
-    let config = await SiteConfig.findOne();
+    const {
+      siteId,
+      telemetryRate,
+      enforce21CFR11,
+      alertThreshold,
+      siteFrozen,
+      operator,
+      operatorRole,
+      reason,
+    } = req.body;
 
+    let config = await SiteConfig.findOne();
     if (!config) {
       config = new SiteConfig();
     }
 
-    const previousFrozen = config.siteFrozen;
+    const previousFrozen = Boolean(config.siteFrozen);
 
     if (siteId !== undefined) config.siteId = siteId;
     if (telemetryRate !== undefined) config.telemetryRate = telemetryRate;
     if (enforce21CFR11 !== undefined) config.enforce21CFR11 = enforce21CFR11;
     if (alertThreshold !== undefined) config.alertThreshold = alertThreshold;
-    if (siteFrozen !== undefined) config.siteFrozen = siteFrozen;
+    if (siteFrozen !== undefined) config.siteFrozen = Boolean(siteFrozen);
 
     await config.save();
 
     // 21 CFR Part 11 Audit Trail for Site Freeze toggles
-    if (siteFrozen !== undefined && siteFrozen !== previousFrozen) {
-      const actionName = siteFrozen ? "SITE_RECRUITMENT_FREEZE" : "SITE_RECRUITMENT_UNFREEZE";
-      const rawPayload = JSON.stringify({ siteFrozen, time: Date.now() });
-      const hash = crypto.createHash("sha256").update(rawPayload).digest("hex");
+    if (siteFrozen !== undefined && Boolean(siteFrozen) !== previousFrozen) {
+      const actionName = config.siteFrozen
+        ? "SITE_RECRUITMENT_FREEZE"
+        : "SITE_RECRUITMENT_UNFREEZE";
+      const previousValue = previousFrozen ? "LOCKED" : "ACTIVE";
+      const newValue = config.siteFrozen ? "LOCKED" : "ACTIVE";
+      const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
+      const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
+      const resolvedReason = reason?.trim() || "Trial governance site intake gate update";
+      const timestamp = new Date();
+
+      const payloadString = `${timestamp.toISOString()}|${resolvedOperator}|${actionName}|${config.siteId || "SITE-WIDE"}|${previousValue}|${newValue}|${resolvedReason}`;
+      const hashDigest = crypto.createHash("sha256").update(payloadString).digest("hex");
 
       await AuditLog.create({
-        timestamp: new Date().toISOString(),
-        operator: operator || "Marcus Thorne (Admin)",
+        timestamp,
+        operator: resolvedOperator,
+        operatorRole: resolvedRole,
         action: actionName,
         targetId: config.siteId || "SITE-WIDE",
-        diff: `Site Recruitment -> ${siteFrozen ? "LOCKED" : "ACTIVE"}`,
-        reason: reason || "Trial governance site intake gate update",
-        sha256Hash: hash,
+        previousValue,
+        newValue,
+        reason: resolvedReason,
+        hashDigest,
       });
     }
 
@@ -87,10 +107,10 @@ export const updateSiteConfig = async (req, res) => {
   }
 };
 
-// PATCH /api/config/cohort-status - Lock/Unlock individual cohort
+// PATCH /api/config/cohort-status - Lock/Unlock individual cohort or adjust quota
 export const updateCohortStatus = async (req, res) => {
   try {
-    const { cohortId, status, quota, operator } = req.body;
+    const { cohortId, status, quota, operator, operatorRole, reason } = req.body;
     let config = await SiteConfig.findOne();
 
     if (!config) {
@@ -102,23 +122,41 @@ export const updateCohortStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: "Cohort not found in site config" });
     }
 
+    const previousState = `Status: ${target.status}, Quota: ${target.quota}`;
+
     if (status !== undefined) target.status = status;
-    if (quota !== undefined) target.quota = quota;
+    if (quota !== undefined) {
+      const parsedQuota = Number(quota);
+      if (Number.isNaN(parsedQuota) || parsedQuota < 1) {
+        return res.status(400).json({ success: false, message: "Quota must be a positive number" });
+      }
+      target.quota = parsedQuota;
+    }
 
     await config.save();
 
-    // 21 CFR Part 11 Ledger Entry
-    const rawPayload = JSON.stringify({ cohortId, status, quota, time: Date.now() });
-    const hash = crypto.createHash("sha256").update(rawPayload).digest("hex");
+    const nextState = `Status: ${target.status}, Quota: ${target.quota}`;
+    const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
+    const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
+    const resolvedReason = reason?.trim() || "Cohort operational threshold modified by administrator";
+    const timestamp = new Date();
+    const actionName = target.status?.includes("Locked")
+      ? "COHORT_CAPACITY_FREEZE"
+      : "COHORT_STATUS_UPDATE";
+
+    const payloadString = `${timestamp.toISOString()}|${resolvedOperator}|${actionName}|${cohortId}|${previousState}|${nextState}|${resolvedReason}`;
+    const hashDigest = crypto.createHash("sha256").update(payloadString).digest("hex");
 
     await AuditLog.create({
-      timestamp: new Date().toISOString(),
-      operator: operator || "Marcus Thorne (Admin)",
-      action: status?.includes("Locked") ? "COHORT_CAPACITY_FREEZE" : "COHORT_STATUS_UPDATE",
+      timestamp,
+      operator: resolvedOperator,
+      operatorRole: resolvedRole,
+      action: actionName,
       targetId: cohortId,
-      diff: `Status: ${target.status}, Quota: ${target.quota}`,
-      reason: "Cohort operational threshold modified by administrator",
-      sha256Hash: hash,
+      previousValue: previousState,
+      newValue: nextState,
+      reason: resolvedReason,
+      hashDigest,
     });
 
     res.status(200).json({ success: true, data: config.cohorts });

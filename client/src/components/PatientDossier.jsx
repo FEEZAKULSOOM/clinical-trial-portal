@@ -1,42 +1,52 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { 
-  Check, 
-  UserCheck, 
-  CheckCircle2, 
-  Activity, 
-  AlertCircle, 
-  ShieldCheck, 
-  FileText, 
-  ChevronRight, 
-  User, 
-  Printer, 
-  X, 
-  FileSignature, 
-  Lock 
+import {
+  Check,
+  CheckCircle2,
+  Printer,
+  X,
+  FileSignature,
 } from "lucide-react";
+import { auraFetch } from "@/lib/api";
 
-export default function PatientDossier({ patient, onUpdateStatus, onToggleChecklist }) {
+export default function PatientDossier({
+  patient,
+  currentUser: propUser,
+  onUpdateStatus,
+  onToggleChecklist,
+}) {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [sigModalOpen, setSigModalOpen] = useState(false);
   const [targetStatus, setTargetStatus] = useState("");
   const [sigReason, setSigReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [verifiedUser, setVerifiedUser] = useState(propUser || null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("aura_active_role");
-    if (saved) {
-      try {
-        setCurrentUser(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
+    if (propUser) {
+      setVerifiedUser(propUser);
+      return;
     }
-  }, []);
 
-  const isDoctor = currentUser?.role === "INVESTIGATOR";
+    const fetchSession = async () => {
+      try {
+        const res = await auraFetch("/auth/me");
+        if (res?.success && res?.user) {
+          setVerifiedUser(res.user);
+        } else {
+          setVerifiedUser(null);
+        }
+      } catch {
+        setVerifiedUser(null);
+      }
+    };
+
+    fetchSession();
+  }, [propUser]);
+
+  const activeUser = propUser || verifiedUser;
+  const isDoctor = String(activeUser?.role || "").toUpperCase() === "INVESTIGATOR";
 
   if (!patient) {
     return (
@@ -50,7 +60,7 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
     if (!isDoctor) return;
     setTargetStatus(status);
     setSigReason(
-      status === "Active" 
+      status === "Active"
         ? "All oncology biomarkers and inclusion criteria verified for Phase II enrollment."
         : "Candidate flagged for institutional protocol re-evaluation."
     );
@@ -116,17 +126,21 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#477955] animate-pulse" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#9E9484]">
-                Telemetry Stream • Lead II
+                Simulated Telemetry • Lead II
               </span>
             </div>
-            <span className="text-[10px] font-mono text-[#477955] font-semibold">SYNCED</span>
+            <span className="text-[10px] font-mono text-[#477955] font-semibold">SIM STREAM</span>
           </div>
 
           <div className="h-10 w-full overflow-hidden relative bg-[#FAF7F2] border-y border-[#E8E0D4]/60 flex items-center">
             <svg className="w-full h-8 text-[#D96538]" preserveAspectRatio="none" viewBox="0 0 500 40">
               <path
                 d="M 0 20 L 60 20 L 70 20 L 75 8 L 82 34 L 88 12 L 95 24 L 102 20 L 160 20 L 220 20 L 225 8 L 232 34 L 238 12 L 245 24 L 252 20 L 320 20 L 375 8 L 382 34 L 388 12 L 395 24 L 402 20 L 500 20"
-                fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 className="animate-ecg"
               />
             </svg>
@@ -137,7 +151,8 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
               <span className="text-[10px] text-[#9E9484] block font-medium">Heart Rate</span>
               <span className="text-xs sm:text-sm font-bold font-mono text-[#1C1917]">
-                {patient.vitals?.heartRate || 72} <span className="text-[9px] sm:text-[10px] text-[#9E9484] font-normal">bpm</span>
+                {patient.vitals?.heartRate || 72}{" "}
+                <span className="text-[9px] sm:text-[10px] text-[#9E9484] font-normal">bpm</span>
               </span>
             </div>
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
@@ -163,7 +178,7 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
           <div className="space-y-2.5">
             {checklistItems.map((item) => {
               const checked = Boolean(patient.inclusionChecklist?.[item.key]);
-              
+
               if (isDoctor) {
                 return (
                   <div
@@ -187,7 +202,6 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
                 );
               }
 
-              // Non-Doctor View (Admin / Auditor): Read-Only Verification Item
               return (
                 <div key={item.key} className="flex items-center gap-2.5 text-xs select-none">
                   <div
@@ -275,15 +289,29 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
                   21 CFR Part 11 Electronic Signature
                 </span>
               </div>
-              <button onClick={() => setSigModalOpen(false)} className="text-[#9E9484] hover:text-[#1C1917]">
+              <button
+                onClick={() => setSigModalOpen(false)}
+                className="text-[#9E9484] hover:text-[#1C1917]"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] text-xs space-y-1 font-mono">
-              <div>Subject ID: <strong className="text-[#1C1917]">{patient.patientId}</strong> ({patient.name})</div>
-              <div>Transition Target: <span className="text-[#477955] font-bold">{targetStatus}</span></div>
-              <div>Authorizing Identity: <span className="text-[#1C1917]">{currentUser?.name || "Dr. Sarah Lin"} (Principal Investigator)</span></div>
+              <div>
+                Subject ID: <strong className="text-[#1C1917]">{patient.patientId}</strong> (
+                {patient.name})
+              </div>
+              <div>
+                Transition Target:{" "}
+                <span className="text-[#477955] font-bold">{targetStatus}</span>
+              </div>
+              <div>
+                Authorizing Identity:{" "}
+                <span className="text-[#1C1917]">
+                  {activeUser?.name || "Principal Investigator"} (Principal Investigator)
+                </span>
+              </div>
             </div>
 
             <form onSubmit={handleCommitStatus} className="space-y-3.5 text-xs">
@@ -327,8 +355,9 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
       {/* Clinical Candidate Dossier Modal with Navbar Clearance */}
       {printModalOpen && patient && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 sm:p-6 flex items-start justify-center pt-20 sm:pt-24 pb-12">
-          
-          <style dangerouslySetInnerHTML={{ __html: `
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `
             @media print {
               body * {
                 visibility: hidden !important;
@@ -347,10 +376,12 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
                 box-shadow: none !important;
               }
             }
-          `}} />
+          `,
+            }}
+          />
 
           {/* Dossier Card Container */}
-          <div 
+          <div
             id="printable-dossier"
             className="bg-white border border-[#E8E0D4] max-w-2xl w-full max-h-[82vh] overflow-y-auto p-5 sm:p-8 rounded-[2px] shadow-2xl space-y-5 sm:space-y-6"
           >
@@ -370,7 +401,7 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
                   Protocol: AURA-2026-ONC • Phase II Expansion Cohort
                 </p>
               </div>
-              
+
               <button
                 onClick={() => setPrintModalOpen(false)}
                 className="text-[#9E9484] hover:text-[#1C1917] print:hidden p-1.5 transition-colors rounded-[2px] hover:bg-[#FAF7F2] shrink-0"
@@ -388,11 +419,15 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
               </div>
               <div>
                 <span className="text-[10px] text-[#9E9484] uppercase block">Full Name</span>
-                <strong className="text-[#1C1917] text-xs sm:text-sm font-sans">{patient.name}</strong>
+                <strong className="text-[#1C1917] text-xs sm:text-sm font-sans">
+                  {patient.name}
+                </strong>
               </div>
               <div>
                 <span className="text-[10px] text-[#9E9484] uppercase block">Demographics</span>
-                <span className="text-[#1C1917]">{patient.age} y/o • {patient.gender}</span>
+                <span className="text-[#1C1917]">
+                  {patient.age} y/o • {patient.gender}
+                </span>
               </div>
               <div>
                 <span className="text-[10px] text-[#9E9484] uppercase block">Current Arm</span>
@@ -466,16 +501,19 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
             {/* Regulatory Sign-off Signature Block */}
             <div className="pt-3 sm:pt-4 border-t border-[#E8E0D4] grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6 text-xs">
               <div>
-                <span className="text-[10px] text-[#9E9484] uppercase block">Attending Principal Investigator</span>
+                <span className="text-[10px] text-[#9E9484] uppercase block">
+                  Attending Principal Investigator
+                </span>
                 <div className="mt-2 sm:mt-6 border-b border-[#1C1917]/30 pb-1 font-mono text-[11px]">
-                  Dr. Sarah Lin, MD (PI)
+                  {activeUser?.name || "Dr. Sarah Lin, MD (PI)"}
                 </div>
                 <span className="text-[9px] text-[#9E9484]">Electronic E-Signature Authority</span>
               </div>
               <div>
                 <span className="text-[10px] text-[#9E9484] uppercase block">Date & Timestamp</span>
                 <div className="mt-2 sm:mt-6 border-b border-[#1C1917]/30 pb-1 font-mono text-[11px]">
-                  {new Date().toLocaleDateString()} — {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {new Date().toLocaleDateString()} —{" "}
+                  {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </div>
                 <span className="text-[9px] text-[#9E9484]">System Validated Genesis Clock</span>
               </div>
@@ -499,7 +537,6 @@ export default function PatientDossier({ patient, onUpdateStatus, onToggleCheckl
                 <span>Print / Save PDF Dossier</span>
               </button>
             </div>
-
           </div>
         </div>
       )}

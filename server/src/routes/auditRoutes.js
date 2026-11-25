@@ -1,14 +1,15 @@
 import express from "express";
 import { exportAuditLogsCSV } from "../controllers/auditController.js";
 import AuditLog from "../models/AuditLog.js";
+import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Export route MUST sit above /:id routes
-router.get("/export", exportAuditLogsCSV);
+router.get("/export", protect, authorize("AUDITOR", "ADMIN"), exportAuditLogsCSV);
 
 // GET /api/audit-logs
-router.get("/", async (req, res) => {
+router.get("/", protect, authorize("AUDITOR", "ADMIN"), async (req, res) => {
   try {
     const { action, operator } = req.query;
     const filter = {};

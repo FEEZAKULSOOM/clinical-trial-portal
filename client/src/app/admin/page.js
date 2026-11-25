@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import Header from "@/components/Header";
 import { auraFetch } from "@/lib/api";
 import {
   ShieldAlert,
+  ShieldCheck,
   Server,
   Users,
   RefreshCw,
@@ -25,10 +27,12 @@ import {
 
 export default function AdminPortalPage() {
   const [mounted, setMounted] = useState(false);
+  const [sessionVerified, setSessionVerified] = useState(false);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [siteFrozen, setSiteFrozen] = useState(false);
   const [activeTab, setActiveTab] = useState("cohorts");
+  const [bannerError, setBannerError] = useState("");
 
   // Regulatory Modal States
   const [selectedCandidate, setSelectedCandidate] = useState(null);
@@ -38,13 +42,7 @@ export default function AdminPortalPage() {
   const [submittingAudit, setSubmittingAudit] = useState(false);
   const [actionError, setActionError] = useState("");
 
-  // Default to restricted role so manually typing /admin is protected
-  const [activeRole, setActiveRole] = useState({
-    name: "Dr. Sarah Lin",
-    role: "Principal Investigator",
-    badge: "Doctor",
-    isAdmin: false,
-  });
+  const [activeRole, setActiveRole] = useState(null);
 
   const [cohorts, setCohorts] = useState([
     { id: "cohort-b1", name: "Cohort B-1: Low Dose (50mg)", indication: "Solid Tumors", quota: 40, status: "Recruiting" },
@@ -53,17 +51,18 @@ export default function AdminPortalPage() {
   ]);
 
   const [teamMembers] = useState([
-    { id: "USR-01", name: "Dr. Sarah Lin", role: "Principal Investigator", email: "s.lin@aura-trials.org", canApprove: true, canExportAudit: true, status: "Active" },
-    { id: "USR-02", name: "Marcus Thorne", role: "Site Administrator", email: "m.thorne@aura-trials.org", canApprove: false, canExportAudit: true, status: "Active" },
-    { id: "USR-03", name: "FDA Lead Auditor", role: "Compliance Officer", email: "j.vance@fda.gov.mock", canApprove: false, canExportAudit: true, status: "Read-Only" },
+    { id: "USR-01", name: "Dr. Sarah Lin", role: "Principal Investigator", email: "doctor@aura.org", canApprove: true, canExportAudit: true, status: "Active" },
+    { id: "USR-02", name: "Marcus Thorne", role: "Site Administrator", email: "admin@aura.org", canApprove: false, canExportAudit: true, status: "Active" },
+    { id: "USR-03", name: "FDA Lead Auditor", role: "Compliance Officer", email: "auditor@aura.org", canApprove: false, canExportAudit: true, status: "Read-Only" },
   ]);
 
   const loadAdminTelemetry = async () => {
     setLoading(true);
+    setBannerError("");
     try {
       const [candidatesRes, configRes] = await Promise.all([
-        auraFetch("/candidates").catch(() => null),
-        auraFetch("/config").catch(() => null)
+        auraFetch("/candidates"),
+        auraFetch("/config"),
       ]);
 
       if (candidatesRes?.data) {
@@ -78,7 +77,13 @@ export default function AdminPortalPage() {
         }
       }
     } catch (err) {
-      console.warn("[AURA-ADMIN] Live candidate roster fetch fallback:", err.message);
+      if (err.status === 401) {
+        setActiveRole(null);
+      } else if (err.status === 403) {
+        setBannerError("403 Forbidden: Administrator role required to inspect site governance data.");
+      } else {
+        setBannerError(err.message || "Unable to synchronize site governance data.");
+      }
     } finally {
       setLoading(false);
     }
@@ -87,26 +92,34 @@ export default function AdminPortalPage() {
   const handleToggleSiteFreeze = async () => {
     const nextFrozen = !siteFrozen;
     setSiteFrozen(nextFrozen);
+    setBannerError("");
 
     try {
       await auraFetch("/config", {
         method: "PUT",
         body: JSON.stringify({
           siteFrozen: nextFrozen,
-          operator: activeRole.name,
+          operator: activeRole?.name,
+          operatorRole: activeRole?.role,
           reason: nextFrozen ? "Site recruitment freeze initiated via governance console" : "Recruitment resumed",
         }),
       });
     } catch (err) {
-      console.error("Failed to persist site freeze:", err);
       setSiteFrozen(!nextFrozen);
+      setBannerError(
+        err.status === 403
+          ? "403 Forbidden: Only Site Administrators can toggle site recruitment freeze."
+          : err.message || "Failed to persist site freeze."
+      );
     }
   };
 
   const handleUpdateQuota = async (cohortId, delta) => {
-    const currentCohort = cohorts.find(c => c.id === cohortId);
+    const currentCohort = cohorts.find((c) => c.id === cohortId);
     if (!currentCohort) return;
-    const newQuota = Math.max(10, currentCohort.quota + delta);
+    const prevQuota = currentCohort.quota;
+    const newQuota = Math.max(10, prevQuota + delta);
+    setBannerError("");
 
     setCohorts((prev) =>
       prev.map((c) => (c.id === cohortId ? { ...c, quota: newQuota } : c))
@@ -118,11 +131,19 @@ export default function AdminPortalPage() {
         body: JSON.stringify({
           cohortId,
           quota: newQuota,
-          operator: activeRole.name,
+          operator: activeRole?.name,
+          operatorRole: activeRole?.role,
         }),
       });
     } catch (err) {
-      console.error("Failed to save cohort quota:", err);
+      setCohorts((prev) =>
+        prev.map((c) => (c.id === cohortId ? { ...c, quota: prevQuota } : c))
+      );
+      setBannerError(
+        err.status === 403
+          ? "403 Forbidden: Only Site Administrators can adjust cohort capacities."
+          : err.message || "Failed to save cohort quota."
+      );
     }
   };
 
@@ -130,6 +151,7 @@ export default function AdminPortalPage() {
     const currentCohort = cohorts.find((c) => c.id === cohortId);
     if (!currentCohort) return;
     const nextStatus = currentCohort.status === "Recruiting" ? "Locked (Capacity)" : "Recruiting";
+    setBannerError("");
 
     setCohorts((prev) =>
       prev.map((c) => (c.id === cohortId ? { ...c, status: nextStatus } : c))
@@ -141,7 +163,8 @@ export default function AdminPortalPage() {
         body: JSON.stringify({
           cohortId,
           status: nextStatus,
-          operator: activeRole.name,
+          operator: activeRole?.name,
+          operatorRole: activeRole?.role,
         }),
       });
 
@@ -149,26 +172,49 @@ export default function AdminPortalPage() {
         setCohorts(res.data);
       }
     } catch (err) {
-      console.error("Failed to save cohort lock status:", err);
       setCohorts((prev) =>
         prev.map((c) => (c.id === cohortId ? { ...c, status: currentCohort.status } : c))
+      );
+      setBannerError(
+        err.status === 403
+          ? "403 Forbidden: Only Site Administrators can lock or reopen cohorts."
+          : err.message || "Failed to save cohort lock status."
       );
     }
   };
 
   useEffect(() => {
     setMounted(true);
-    // Read persisted role from localStorage on client mount
-    const saved = localStorage.getItem("aura_active_role");
-    if (saved) {
+
+    const verifySession = async () => {
       try {
-        const parsed = JSON.parse(saved);
-        setActiveRole(parsed);
-      } catch (err) {
-        console.error("[AURA-ADMIN] LocalStorage parse error:", err);
+        const meRes = await auraFetch("/auth/me");
+        if (meRes?.success && meRes?.user) {
+          const normalizedRole = String(meRes.user.role || "").toUpperCase();
+          const verifiedSession = {
+            id: meRes.user.id || meRes.user._id,
+            name: meRes.user.name,
+            email: meRes.user.email,
+            role: meRes.user.role,
+            title: meRes.user.title,
+            badge: normalizedRole === "ADMIN" ? "Admin" : normalizedRole === "INVESTIGATOR" ? "Doctor" : "Auditor",
+            isAdmin: normalizedRole === "ADMIN",
+            siteId: meRes.user.siteId || "US-MA-001",
+          };
+          setActiveRole(verifiedSession);
+          setSessionVerified(true);
+          if (normalizedRole === "ADMIN") {
+            await loadAdminTelemetry();
+          }
+          return;
+        }
+      } catch {
+        setActiveRole(null);
       }
-    }
-    loadAdminTelemetry();
+      setSessionVerified(true);
+    };
+
+    verifySession();
   }, []);
 
   const openReassignModal = (candidate) => {
@@ -203,8 +249,8 @@ export default function AdminPortalPage() {
           method: "PATCH",
           body: JSON.stringify({
             newCohort: targetCohort,
-            operator: activeRole.name,
-            operatorRole: activeRole.role,
+            operator: activeRole?.name,
+            operatorRole: activeRole?.role,
             reason: auditReason,
           }),
         });
@@ -212,8 +258,8 @@ export default function AdminPortalPage() {
         await auraFetch(`/candidates/${encodedId}/archive`, {
           method: "POST",
           body: JSON.stringify({
-            operator: activeRole.name,
-            operatorRole: activeRole.role,
+            operator: activeRole?.name,
+            operatorRole: activeRole?.role,
             reason: auditReason,
           }),
         });
@@ -223,15 +269,21 @@ export default function AdminPortalPage() {
       setSelectedCandidate(null);
       await loadAdminTelemetry();
     } catch (err) {
-      setActionError(err.message || "Failed to commit regulatory action.");
+      setActionError(
+        err.status === 403
+          ? "403 Forbidden: Administrator role required to sign this mutation."
+          : err.message || "Failed to commit regulatory action."
+      );
     } finally {
       setSubmittingAudit(false);
     }
   };
 
-  // Robust check: matches ADMIN, Site Administrator, or isAdmin flag
   const roleStr = String(activeRole?.role || activeRole?.badge || "").toUpperCase();
-  const isAdminAuthorized = mounted && (Boolean(activeRole?.isAdmin) || roleStr.includes("ADMIN") || roleStr.includes("SITE ADMINISTRATOR"));
+  const isAdminAuthorized =
+    mounted &&
+    sessionVerified &&
+    (Boolean(activeRole?.isAdmin) || roleStr.includes("ADMIN") || roleStr.includes("SITE ADMINISTRATOR"));
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col font-sans">
@@ -244,25 +296,27 @@ export default function AdminPortalPage() {
               <ShieldBan className="w-6 h-6" />
             </div>
             <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
-              21 CFR Part 11 Access Restricted
+              403 Forbidden — 21 CFR Part 11 Access Restricted
             </h1>
             <p className="text-xs text-[#9E9484] leading-relaxed">
-              Current identity <strong className="text-[#1C1917]">{activeRole.name}</strong> lacks Study Administrator credentials to modify cohort capacities or sign regulatory records.
+              Current identity <strong className="text-[#1C1917]">{activeRole?.name || "Unauthenticated Guest"}</strong> lacks authenticated Study Administrator credentials to modify cohort capacities or sign regulatory records.
             </p>
-            <button
-              onClick={() => {
-                const adminRole = { name: "Marcus Thorne", role: "ADMIN", badge: "Admin", isAdmin: true, path: "/admin" };
-                localStorage.setItem("aura_active_role", JSON.stringify(adminRole));
-                setActiveRole(adminRole);
-              }}
-              className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors"
+            <Link
+              href="/login"
+              className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider"
             >
-              Assume Site Administrator Role
-            </button>
+              Sign In with Admin Credentials
+            </Link>
           </div>
         </main>
       ) : (
         <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1720px] mx-auto w-full space-y-4 sm:space-y-6">
+          {bannerError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]">
+              {bannerError}
+            </div>
+          )}
+
           {/* Top Banner */}
           <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
@@ -281,6 +335,14 @@ export default function AdminPortalPage() {
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
+              <Link
+                href="/audit"
+                className="flex-1 sm:flex-initial bg-white hover:bg-[#FAF7F2] text-[#1C1917] text-xs font-semibold py-2 px-3.5 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#477955]" />
+                <span>21 CFR Audit Ledger</span>
+              </Link>
+
               <button
                 onClick={handleToggleSiteFreeze}
                 className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 ${
@@ -581,7 +643,7 @@ export default function AdminPortalPage() {
                 <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] text-xs space-y-1 font-mono">
                   <div>Subject ID: <strong className="text-[#1C1917]">{selectedCandidate.patientId}</strong> ({selectedCandidate.name})</div>
                   <div>Current Arm: <span className="text-[#D96538] font-bold">{selectedCandidate.cohort}</span></div>
-                  <div>Operator E-Sig: <span className="text-[#1C1917]">{activeRole.name} ({activeRole.role})</span></div>
+                  <div>Operator E-Sig: <span className="text-[#1C1917]">{activeRole?.name} ({activeRole?.role})</span></div>
                 </div>
 
                 <form onSubmit={handleExecuteRegulatoryAction} className="space-y-4 text-xs">

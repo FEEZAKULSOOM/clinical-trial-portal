@@ -2,20 +2,19 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { 
-  Search, 
-  Bell, 
-  Settings, 
-  ChevronDown, 
-  Shield, 
-  Stethoscope, 
-  UserCog, 
-  X, 
-  AlertTriangle, 
-  CheckCircle2, 
-  Radio, 
-  Save, 
+import { usePathname } from "next/navigation";
+import {
+  Search,
+  Bell,
+  Settings,
+  ChevronDown,
+  Shield,
+  Stethoscope,
+  X,
+  AlertTriangle,
+  CheckCircle2,
+  Radio,
+  Save,
   Lock,
   Menu,
   Activity,
@@ -23,37 +22,40 @@ import {
   FileSpreadsheet,
   PlusCircle,
   LogOut,
-  LogIn
+  LogIn,
 } from "lucide-react";
 import { auraFetch } from "@/lib/api";
 
 export default function Header({ searchQuery, setSearchQuery, activeRole, setActiveRole }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [storedSession, setStoredSession] = useState(null);
+  const [serverSession, setServerSession] = useState(null);
 
   // Live Database Backed State
   const [siteSettings, setSiteSettings] = useState({
     siteId: "US-MA-001",
     telemetryRate: "250Hz",
     enforce21CFR11: true,
-    alertThreshold: "High Only"
+    alertThreshold: "High Only",
   });
 
   const [notifications, setNotifications] = useState([]);
 
-  const syncSystemData = async () => {
+  const syncSystemData = async (authenticated) => {
     try {
-      const [alertsRes, configRes] = await Promise.all([
-        auraFetch("/alerts").catch(() => null),
-        auraFetch("/config").catch(() => null)
-      ]);
+      const requests = [auraFetch("/config").catch(() => null)];
+      if (authenticated) {
+        requests.unshift(auraFetch("/alerts").catch(() => null));
+      }
+
+      const results = await Promise.all(requests);
+      const alertsRes = authenticated ? results[0] : null;
+      const configRes = authenticated ? results[1] : results[0];
 
       if (alertsRes?.data) {
         setNotifications(alertsRes.data);
@@ -68,32 +70,54 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
   useEffect(() => {
     setMounted(true);
-    syncSystemData();
 
-    // Read authenticated session from localStorage
-    const saved = localStorage.getItem("aura_active_role");
-    if (saved) {
+    const hydrateHeader = async () => {
+      let authedUser = null;
       try {
-        const parsed = JSON.parse(saved);
-        setStoredSession(parsed);
-        if (setActiveRole) setActiveRole(parsed);
-      } catch (err) {
-        console.error("[AURA-HEADER] LocalStorage role parse error:", err);
+        const meRes = await auraFetch("/auth/me");
+        if (meRes?.success && meRes?.user) {
+          const normalizedRole = String(meRes.user.role || "").toUpperCase();
+          authedUser = {
+            id: meRes.user.id || meRes.user._id,
+            name: meRes.user.name,
+            email: meRes.user.email,
+            role: meRes.user.role,
+            title: meRes.user.title,
+            badge:
+              normalizedRole === "ADMIN"
+                ? "Admin"
+                : normalizedRole === "INVESTIGATOR"
+                ? "Doctor"
+                : "Auditor",
+            isAdmin: normalizedRole === "ADMIN",
+            siteId: meRes.user.siteId || "US-MA-001",
+          };
+          setServerSession(authedUser);
+          if (setActiveRole) setActiveRole(authedUser);
+        } else {
+          setServerSession(null);
+          if (setActiveRole) setActiveRole(null);
+        }
+      } catch {
+        setServerSession(null);
+        if (setActiveRole) setActiveRole(null);
       }
-    }
-  }, []);
 
-  // Strict session resolution: null when unauthenticated, no dummy fallback
-  const currentUser = activeRole || storedSession || null;
+      await syncSystemData(Boolean(authedUser));
+    };
+
+    hydrateHeader();
+  }, [pathname]);
+
+  const currentUser = serverSession || activeRole || null;
   const isAuthenticated = Boolean(currentUser);
 
-  // Resilient, case-insensitive role resolution
   const normalizedRole = String(currentUser?.role || currentUser?.badge || "").toUpperCase();
   const isAdmin = Boolean(currentUser?.isAdmin) || normalizedRole.includes("ADMIN");
   const isDoctor = normalizedRole.includes("INVESTIGATOR") || normalizedRole.includes("DOCTOR");
   const isAuditor = normalizedRole.includes("AUDIT") || normalizedRole.includes("COMPLIANCE");
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const handleLogout = async () => {
     try {
@@ -101,8 +125,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
     } catch (e) {
       console.warn("Logout error:", e);
     }
-    localStorage.removeItem("aura_active_role");
-    setStoredSession(null);
+    setServerSession(null);
     if (setActiveRole) setActiveRole(null);
     setRoleMenuOpen(false);
     window.location.href = "/";
@@ -111,7 +134,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   const markAllRead = async () => {
     try {
       await auraFetch("/alerts/mark-all-read", { method: "PATCH" });
-      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     } catch (err) {
       console.error("[AURA-HEADER] Failed to mark alerts as read:", err.message);
     }
@@ -139,7 +162,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   return (
     <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E8E0D4] px-4 md:px-6 lg:px-8">
       <div className="h-16 flex items-center justify-between">
-        
         {/* Left: Brand & Navigation */}
         <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
           <button
@@ -155,8 +177,8 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
 
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
           >
             <span className="w-7 h-7 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px] shadow-sm">
@@ -206,8 +228,8 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   </Link>
                 )}
 
-                {/* 3. AUDITOR: 21 CFR Part 11 Audit */}
-                {isAuditor && (
+                {/* 3. AUDITOR & ADMIN: 21 CFR Part 11 Audit */}
+                {(isAuditor || isAdmin) && (
                   <Link
                     href="/audit"
                     className={`transition-colors py-1 px-2.5 rounded-[2px] border flex items-center gap-1.5 ${
@@ -266,15 +288,15 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
           </nav>
         </div>
 
-        {/* Center Desktop Search */}
-        {mounted && isAuthenticated && (
+        {/* Center Desktop Search (Shown where searchQuery handler is wired) */}
+        {mounted && isAuthenticated && typeof setSearchQuery === "function" && (
           <div className="flex-1 max-w-xs md:max-w-md mx-3 md:mx-6 relative hidden lg:block">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
             <input
               type="text"
               placeholder="Search candidates, trials, or biomarkers..."
               value={searchQuery || ""}
-              onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-4 py-1.5 text-xs text-[#1C1917] placeholder-[#9E9484] focus:outline-none focus:border-[#D96538] transition-colors"
             />
           </div>
@@ -282,12 +304,11 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
         {/* Right Tools & Account Session */}
         <div className="flex items-center gap-2 md:gap-3 relative">
-          
           {mounted && isAuthenticated ? (
             <>
               {/* Notifications Bell */}
               <div className="relative">
-                <button 
+                <button
                   onClick={() => {
                     setNotificationsOpen(!notificationsOpen);
                     setSettingsOpen(false);
@@ -312,7 +333,10 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                         </span>
                       </div>
                       {unreadCount > 0 && (
-                        <button onClick={markAllRead} className="text-[10px] text-[#D96538] font-semibold hover:underline">
+                        <button
+                          onClick={markAllRead}
+                          className="text-[10px] text-[#D96538] font-semibold hover:underline"
+                        >
                           Mark all read
                         </button>
                       )}
@@ -325,7 +349,10 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                         </div>
                       ) : (
                         notifications.map((n) => (
-                          <div key={n._id || n.id} className={`p-3 text-xs flex gap-3 ${n.read ? "bg-white" : "bg-[#FAF7F2]/80"}`}>
+                          <div
+                            key={n._id || n.id}
+                            className={`p-3 text-xs flex gap-3 ${n.read ? "bg-white" : "bg-[#FAF7F2]/80"}`}
+                          >
                             <div className="mt-0.5">
                               {n.type === "SAFETY" || n.type === "ALERT" ? (
                                 <AlertTriangle className="w-4 h-4 text-[#D96538]" />
@@ -339,10 +366,15 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                               <div className="flex justify-between items-start">
                                 <span className="font-semibold text-[#1C1917]">{n.title}</span>
                                 <span className="text-[10px] text-[#9E9484]">
-                                  {new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                  {new Date(n.createdAt).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-[#9E9484] mt-0.5 leading-relaxed">{n.detail}</p>
+                              <p className="text-[11px] text-[#9E9484] mt-0.5 leading-relaxed">
+                                {n.detail}
+                              </p>
                             </div>
                           </div>
                         ))
@@ -354,7 +386,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
               {/* Protocol Settings Modal */}
               <div className="relative">
-                <button 
+                <button
                   onClick={() => {
                     setSettingsOpen(!settingsOpen);
                     setNotificationsOpen(false);
@@ -372,14 +404,19 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                       <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
                         MongoDB Protocol Parameters
                       </span>
-                      <button onClick={() => setSettingsOpen(false)} className="text-[#9E9484] hover:text-[#1C1917]">
+                      <button
+                        onClick={() => setSettingsOpen(false)}
+                        className="text-[#9E9484] hover:text-[#1C1917]"
+                      >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
 
                     <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">Site Registry Identifier</label>
+                        <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">
+                          Site Registry Identifier
+                        </label>
                         <input
                           type="text"
                           value={siteSettings.siteId || ""}
@@ -389,10 +426,14 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">ECG Waveform Sampling Rate</label>
+                        <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">
+                          ECG Waveform Sampling Rate
+                        </label>
                         <select
                           value={siteSettings.telemetryRate || "250Hz"}
-                          onChange={(e) => setSiteSettings({ ...siteSettings, telemetryRate: e.target.value })}
+                          onChange={(e) =>
+                            setSiteSettings({ ...siteSettings, telemetryRate: e.target.value })
+                          }
                           className="w-full mt-1 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-1.5 font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
                         >
                           <option value="125Hz">125 Hz (Bandwidth Optimized)</option>
@@ -403,13 +444,19 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
                       <div className="flex items-center justify-between pt-2">
                         <div>
-                          <span className="font-semibold text-[#1C1917] block">21 CFR Part 11 Enforce Digest</span>
-                          <span className="text-[10px] text-[#9E9484]">Mandatory SHA-256 for all writes</span>
+                          <span className="font-semibold text-[#1C1917] block">
+                            21 CFR Part 11 Enforce Digest
+                          </span>
+                          <span className="text-[10px] text-[#9E9484]">
+                            Mandatory SHA-256 for all writes
+                          </span>
                         </div>
                         <input
                           type="checkbox"
                           checked={!!siteSettings.enforce21CFR11}
-                          onChange={(e) => setSiteSettings({ ...siteSettings, enforce21CFR11: e.target.checked })}
+                          onChange={(e) =>
+                            setSiteSettings({ ...siteSettings, enforce21CFR11: e.target.checked })
+                          }
                           className="w-4 h-4 accent-[#D96538] cursor-pointer"
                         />
                       </div>
@@ -450,7 +497,9 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     <span className="text-[10px] text-[#9E9484] flex items-center gap-1">
                       <span>{currentUser?.title || currentUser?.role}</span>
                       {isAdmin && (
-                        <span className="text-[9px] bg-[#D96538]/10 text-[#D96538] font-mono px-1 rounded-[2px]">ADMIN</span>
+                        <span className="text-[9px] bg-[#D96538]/10 text-[#D96538] font-mono px-1 rounded-[2px]">
+                          ADMIN
+                        </span>
                       )}
                     </span>
                   </div>
@@ -466,10 +515,13 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-[#1C1917]">{currentUser?.name}</span>
                         <span className="text-[9px] font-mono font-bold uppercase px-1 rounded-[2px] bg-white border border-[#E8E0D4]">
-                          {currentUser?.badge || (isAdmin ? "Admin" : isDoctor ? "Doctor" : "Auditor")}
+                          {currentUser?.badge ||
+                            (isAdmin ? "Admin" : isDoctor ? "Doctor" : "Auditor")}
                         </span>
                       </div>
-                      <span className="text-[10px] text-[#9E9484] block font-mono">{currentUser?.email}</span>
+                      <span className="text-[10px] text-[#9E9484] block font-mono">
+                        {currentUser?.email}
+                      </span>
                       <div className="pt-1 text-[9px] text-[#477955] font-mono flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#477955]" />
                         <span>21 CFR Part 11 Session Verified</span>
@@ -498,7 +550,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
               <span>Staff Login</span>
             </Link>
           )}
-
         </div>
       </div>
 
@@ -513,7 +564,9 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     href="/investigator"
                     onClick={() => setMobileMenuOpen(false)}
                     className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
-                      pathname === "/investigator" ? "bg-[#FAF7F2] text-[#1C1917] border-l-2 border-[#1C1917]" : "text-[#9E9484]"
+                      pathname === "/investigator"
+                        ? "bg-[#FAF7F2] text-[#1C1917] border-l-2 border-[#1C1917]"
+                        : "text-[#9E9484]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -528,7 +581,9 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     href="/admin"
                     onClick={() => setMobileMenuOpen(false)}
                     className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
-                      pathname === "/admin" ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]" : "text-[#9E9484]"
+                      pathname === "/admin"
+                        ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]"
+                        : "text-[#9E9484]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -538,12 +593,14 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   </Link>
                 )}
 
-                {isAuditor && (
+                {(isAuditor || isAdmin) && (
                   <Link
                     href="/audit"
                     onClick={() => setMobileMenuOpen(false)}
                     className={`text-xs px-3 py-2 rounded-[2px] font-semibold transition-colors flex items-center justify-between ${
-                      pathname === "/audit" ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]" : "text-[#9E9484]"
+                      pathname === "/audit"
+                        ? "bg-[#FAF7F2] text-[#D96538] border-l-2 border-[#D96538]"
+                        : "text-[#9E9484]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">

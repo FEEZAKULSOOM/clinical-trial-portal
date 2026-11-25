@@ -1,6 +1,16 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
+const getJwtSecret = () => {
+  if (process.env.JWT_SECRET) {
+    return process.env.JWT_SECRET;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET environment variable must be set in production");
+  }
+  return "dev_only_aura_secret_change_in_prod";
+};
+
 const signToken = (user) => {
   return jwt.sign(
     {
@@ -10,19 +20,20 @@ const signToken = (user) => {
       title: user.title,
       siteId: user.siteId,
     },
-    process.env.JWT_SECRET || "fallback_aura_secret",
+    getJwtSecret(),
     { expiresIn: process.env.JWT_EXPIRES_IN || "8h" }
   );
 };
 
 const sendTokenResponse = (user, statusCode, res) => {
   const token = signToken(user);
+  const isProduction = process.env.NODE_ENV === "production";
 
   const cookieOptions = {
     expires: new Date(Date.now() + 8 * 60 * 60 * 1000), // 8 hours
     httpOnly: true, // Prevents client-side script access
-    secure: process.env.NODE_ENV === "production", // HTTPS in production
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProduction, // HTTPS in production
+    sameSite: isProduction ? "none" : "lax",
   };
 
   res.cookie("aura_token", token, cookieOptions);
@@ -65,9 +76,13 @@ export const login = async (req, res) => {
 // @desc    Log out & clear token cookie
 // @route   POST /api/auth/logout
 export const logout = (req, res) => {
+  const isProduction = process.env.NODE_ENV === "production";
+
   res.cookie("aura_token", "none", {
     expires: new Date(Date.now() + 5 * 1000),
     httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
   });
 
   res.status(200).json({ success: true, message: "Session terminated successfully" });

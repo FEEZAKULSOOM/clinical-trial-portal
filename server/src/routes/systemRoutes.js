@@ -6,13 +6,17 @@ import {
   updateSiteConfig,
   updateCohortStatus,
 } from "../controllers/systemController.js";
+import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/alerts", getAlerts);
-router.patch("/alerts/mark-all-read", markAllAlertsRead);
+// Read-only config & alerts (used by public screener and authenticated staff)
 router.get("/config", getSiteConfig);
-router.put("/config", updateSiteConfig);
-router.patch("/config/cohort-status", updateCohortStatus);
+router.get("/alerts", protect, authorize("INVESTIGATOR", "ADMIN", "AUDITOR"), getAlerts);
+
+// Protected mutations
+router.patch("/alerts/mark-all-read", protect, authorize("INVESTIGATOR", "ADMIN", "AUDITOR"), markAllAlertsRead);
+router.put("/config", protect, authorize("ADMIN"), updateSiteConfig);
+router.patch("/config/cohort-status", protect, authorize("ADMIN"), updateCohortStatus);
 
 export default router;

@@ -1,5 +1,15 @@
 import jwt from "jsonwebtoken";
 
+const getJwtSecret = () => {
+  if (process.env.JWT_SECRET) {
+    return process.env.JWT_SECRET;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET environment variable must be set in production");
+  }
+  return "dev_only_aura_secret_change_in_prod";
+};
+
 export const protect = async (req, res, next) => {
   let token;
 
@@ -18,7 +28,7 @@ export const protect = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_aura_secret");
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
     next();
   } catch (err) {
@@ -32,10 +42,10 @@ export const protect = async (req, res, next) => {
 // Restrict route access to specific roles
 export const authorize = (...roles) => {
   return (req, res, next) => {
-    if (!roles.includes(req.user.role)) {
+    if (!req.user || !roles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: `Forbidden: Role '${req.user.role}' lacks authority for this endpoint.`,
+        message: `Forbidden: Role '${req.user?.role || "NONE"}' lacks authority for this endpoint.`,
       });
     }
     next();
