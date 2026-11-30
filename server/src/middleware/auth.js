@@ -23,7 +23,7 @@ export const protect = async (req, res, next) => {
   if (!token) {
     return res.status(401).json({
       success: false,
-      message: "21 CFR Part 11: Not authorized to access this clinical station.",
+      message: "Sign in is required to access this workspace.",
     });
   }
 
@@ -34,7 +34,7 @@ export const protect = async (req, res, next) => {
   } catch (err) {
     return res.status(401).json({
       success: false,
-      message: "Session token invalid or expired. Please re-authenticate.",
+      message: "Your session has expired or is invalid. Please sign in again.",
     });
   }
 };
@@ -43,9 +43,10 @@ export const protect = async (req, res, next) => {
 export const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
+      const requiredRoles = roles.join(" or ");
       return res.status(403).json({
         success: false,
-        message: `Forbidden: Role '${req.user?.role || "NONE"}' lacks authority for this endpoint.`,
+        message: `Access requires ${requiredRoles} role (${req.user?.role || "signed-out"} currently active).`,
       });
     }
     next();

@@ -3,11 +3,11 @@ import Alert from "../models/Alert.js";
 import SiteConfig from "../models/SiteConfig.js";
 import AuditLog from "../models/AuditLog.js";
 
-// GET /api/alerts - Fetch all recent clinical alerts
+// GET /api/alerts - Fetch recent alerts
 export const getAlerts = async (req, res) => {
   try {
     const alerts = await Alert.find().sort({ createdAt: -1 }).limit(20);
-    console.log(`[AURA-SERVER] [ALERTS] Retrieved ${alerts.length} live database alerts.`);
+    console.log(`[AURA-SERVER] [ALERTS] Retrieved ${alerts.length} alerts.`);
     res.status(200).json({ success: true, count: alerts.length, data: alerts });
   } catch (err) {
     console.error("[AURA-SERVER] [ALERTS-ERR]", err.message);
@@ -19,21 +19,21 @@ export const getAlerts = async (req, res) => {
 export const markAllAlertsRead = async (req, res) => {
   try {
     await Alert.updateMany({ read: false }, { $set: { read: true } });
-    console.log("[AURA-SERVER] [ALERTS] All alerts marked as read in MongoDB.");
-    res.status(200).json({ success: true, message: "All alerts marked as read" });
+    console.log("[AURA-SERVER] [ALERTS] All alerts marked as read.");
+    res.status(200).json({ success: true, message: "All alerts marked as read." });
   } catch (err) {
     console.error("[AURA-SERVER] [ALERTS-MARK-ERR]", err.message);
     res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// GET /api/config - Fetch active trial site configuration
+// GET /api/config - Fetch active site configuration
 export const getSiteConfig = async (req, res) => {
   try {
     let config = await SiteConfig.findOne();
     if (!config) {
       config = await SiteConfig.create({});
-      console.log("[AURA-SERVER] [CONFIG] Seeded default SiteConfig document.");
+      console.log("[AURA-SERVER] [CONFIG] Created default site configuration.");
     }
     res.status(200).json({ success: true, data: config });
   } catch (err) {
@@ -42,7 +42,7 @@ export const getSiteConfig = async (req, res) => {
   }
 };
 
-// PUT /api/config - Update trial site configuration & global freeze
+// PUT /api/config - Update site configuration & site intake pause state
 export const updateSiteConfig = async (req, res) => {
   try {
     const {
@@ -71,16 +71,18 @@ export const updateSiteConfig = async (req, res) => {
 
     await config.save();
 
-    // 21 CFR Part 11 Audit Trail for Site Freeze toggles
+    // Audit entry for site intake pause/resume changes
     if (siteFrozen !== undefined && Boolean(siteFrozen) !== previousFrozen) {
       const actionName = config.siteFrozen
         ? "SITE_RECRUITMENT_FREEZE"
         : "SITE_RECRUITMENT_UNFREEZE";
-      const previousValue = previousFrozen ? "LOCKED" : "ACTIVE";
-      const newValue = config.siteFrozen ? "LOCKED" : "ACTIVE";
-      const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
-      const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
-      const resolvedReason = reason?.trim() || "Trial governance site intake gate update";
+      const previousValue = previousFrozen ? "PAUSED" : "OPEN";
+      const newValue = config.siteFrozen ? "PAUSED" : "OPEN";
+      const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
+      const resolvedRole = req.user?.role || operatorRole || "ADMIN";
+      const resolvedReason =
+        reason?.trim() ||
+        (config.siteFrozen ? "Site intake paused" : "Site intake reopened");
       const timestamp = new Date();
 
       const payloadString = `${timestamp.toISOString()}|${resolvedOperator}|${actionName}|${config.siteId || "SITE-WIDE"}|${previousValue}|${newValue}|${resolvedReason}`;
@@ -99,7 +101,7 @@ export const updateSiteConfig = async (req, res) => {
       });
     }
 
-    console.log("[AURA-SERVER] [CONFIG] Updated persistent site parameters:", config);
+    console.log("[AURA-SERVER] [CONFIG] Updated site settings:", config);
     res.status(200).json({ success: true, data: config });
   } catch (err) {
     console.error("[AURA-SERVER] [CONFIG-PUT-ERR]", err.message);
@@ -107,7 +109,7 @@ export const updateSiteConfig = async (req, res) => {
   }
 };
 
-// PATCH /api/config/cohort-status - Lock/Unlock individual cohort or adjust quota
+// PATCH /api/config/cohort-status - Pause/reopen cohort intake or adjust capacity
 export const updateCohortStatus = async (req, res) => {
   try {
     const { cohortId, status, quota, operator, operatorRole, reason } = req.body;
@@ -119,26 +121,26 @@ export const updateCohortStatus = async (req, res) => {
 
     const target = config.cohorts.find((c) => c.id === cohortId);
     if (!target) {
-      return res.status(404).json({ success: false, message: "Cohort not found in site config" });
+      return res.status(404).json({ success: false, message: "Cohort not found." });
     }
 
-    const previousState = `Status: ${target.status}, Quota: ${target.quota}`;
+    const previousState = `Status: ${target.status}, Capacity: ${target.quota}`;
 
     if (status !== undefined) target.status = status;
     if (quota !== undefined) {
       const parsedQuota = Number(quota);
       if (Number.isNaN(parsedQuota) || parsedQuota < 1) {
-        return res.status(400).json({ success: false, message: "Quota must be a positive number" });
+        return res.status(400).json({ success: false, message: "Capacity must be at least 1." });
       }
       target.quota = parsedQuota;
     }
 
     await config.save();
 
-    const nextState = `Status: ${target.status}, Quota: ${target.quota}`;
-    const resolvedOperator = req.user?.name || operator || "Marcus Thorne";
-    const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
-    const resolvedReason = reason?.trim() || "Cohort operational threshold modified by administrator";
+    const nextState = `Status: ${target.status}, Capacity: ${target.quota}`;
+    const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
+    const resolvedRole = req.user?.role || operatorRole || "ADMIN";
+    const resolvedReason = reason?.trim() || "Cohort settings updated";
     const timestamp = new Date();
     const actionName = target.status?.includes("Locked")
       ? "COHORT_CAPACITY_FREEZE"

@@ -51,20 +51,21 @@ const sendTokenResponse = (user, statusCode, res) => {
   });
 };
 
-// @desc    Authenticate staff & set HTTP-only cookie
+// @desc    Sign in staff & set HTTP-only cookie
 // @route   POST /api/auth/login
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, message: "Please provide email and password" });
+      return res.status(400).json({ success: false, message: "Enter your email and password." });
     }
 
     const user = await User.findOne({ email }).select("+password");
 
     if (!user || !(await user.comparePassword(password))) {
-      return res.status(401).json({ success: false, message: "Invalid institutional credentials" });
+      return res.status(401).json({ success: false, message: "Incorrect email or password." });
     }
 
     sendTokenResponse(user, 200, res);
@@ -73,7 +74,7 @@ export const login = async (req, res) => {
   }
 };
 
-// @desc    Log out & clear token cookie
+// @desc    Sign out & clear token cookie
 // @route   POST /api/auth/logout
 export const logout = (req, res) => {
   const isProduction = process.env.NODE_ENV === "production";
@@ -85,7 +86,7 @@ export const logout = (req, res) => {
     sameSite: isProduction ? "none" : "lax",
   });
 
-  res.status(200).json({ success: true, message: "Session terminated successfully" });
+  res.status(200).json({ success: true, message: "Signed out." });
 };
 
 // @desc    Get current session profile
@@ -94,7 +95,7 @@ export const getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user) {
-      return res.status(404).json({ success: false, message: "Session expired or user not found" });
+      return res.status(404).json({ success: false, message: "Session expired or account not found." });
     }
 
     res.status(200).json({ success: true, user });
@@ -103,39 +104,39 @@ export const getMe = async (req, res) => {
   }
 };
 
-// Seed default institutional accounts if they don't exist
+// Seed default staff accounts if none exist
 export const seedDefaultUsers = async () => {
   try {
     const count = await User.countDocuments();
     if (count === 0) {
-      console.log("[AURA-AUTH] Seeding institutional staff accounts...");
+      console.log("[AURA-AUTH] Seeding default staff accounts...");
       await User.create([
         {
-          name: "Dr. Sarah Lin",
-          email: "doctor@aura.org",
-          password: "password123",
+          name: "Dr. Aditya Raj",
+          email: "investigator@aura.com",
+          password: process.env.SEED_INVESTIGATOR_PASSWORD || "InvestigatorAura2026!",
           role: "INVESTIGATOR",
           title: "Principal Investigator",
           siteId: "US-MA-001",
         },
         {
-          name: "Marcus Thorne",
-          email: "admin@aura.org",
-          password: "password123",
+          name: "Nilesh Sahu",
+          email: "administrator@aura.com",
+          password: process.env.SEED_ADMIN_PASSWORD || "AdministratorAura2026!",
           role: "ADMIN",
           title: "Site Administrator",
           siteId: "US-MA-001",
         },
         {
-          name: "FDA Lead Auditor",
-          email: "auditor@aura.org",
-          password: "password123",
+          name: "Gaurav",
+          email: "auditor@aura.com",
+          password: process.env.SEED_AUDITOR_PASSWORD || "AuditorAura2026!",
           role: "AUDITOR",
           title: "Compliance Officer",
           siteId: "US-MA-001",
         },
       ]);
-      console.log("[AURA-AUTH] Default institutional accounts seeded successfully.");
+      console.log("[AURA-AUTH] Default staff accounts seeded.");
     }
   } catch (err) {
     console.error("[AURA-AUTH] Seeding error:", err.message);

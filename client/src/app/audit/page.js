@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { auraFetch } from "@/lib/api";
@@ -12,49 +12,76 @@ import {
   X,
   Fingerprint,
   CheckCircle2,
+  AlertTriangle,
   Lock,
 } from "lucide-react";
 import { useAutoSync } from "@/hooks/useAutoSync";
+
+const getLogKey = (log) =>
+  log._id ||
+  log.id ||
+  `${log.timestamp || log.createdAt || "ts"}-${log.action || "act"}-${log.targetId || "tgt"}`;
+
+const computeSha256Hex = async (text) => {
+  if (typeof window === "undefined" || !window.crypto?.subtle) {
+    return null;
+  }
+  const encoder = new TextEncoder();
+  const hashBuffer = await window.crypto.subtle.digest("SHA-256", encoder.encode(text));
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+};
 
 export default function AuditLedgerPage() {
   const [mounted, setMounted] = useState(false);
   const [session, setSession] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [selectedAction, setSelectedAction] = useState("ALL");
+  const [userQuery, setUserQuery] = useState("");
+  const [recordQuery, setRecordQuery] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
   const [loading, setLoading] = useState(false);
   const [ledgerError, setLedgerError] = useState("");
 
-  // Interactive Cryptographic Proof Inspection State
-  const [inspectedLog, setInspectedLog] = useState(null);
+  // Preserve list/scroll position when opening record detail
+  const [inspectedLogKey, setInspectedLogKey] = useState(null);
+  const [savedScrollY, setSavedScrollY] = useState(0);
+  const [digestCheck, setDigestCheck] = useState({
+    status: "IDLE",
+    computedHex: "",
+    message: "",
+  });
+
+  useEffect(() => {
+    document.title = "Audit trail · AURA";
+  }, []);
 
   const fetchLogs = async () => {
     setLoading(true);
     setLedgerError("");
-    console.log(`[AURA-AUDIT] Fetching regulatory ledger records (Filter: ${selectedAction})...`);
 
     try {
-      const endpoint = selectedAction === "ALL" ? "/audit-logs" : `/audit-logs?action=${selectedAction}`;
+      const endpoint =
+        selectedAction === "ALL" ? "/audit-logs" : `/audit-logs?action=${selectedAction}`;
       const json = await auraFetch(endpoint);
 
       if (json.success && Array.isArray(json.data)) {
-        console.log(`[AURA-AUDIT] Hydrated ${json.data.length} audit records.`);
         setAuditLogs(json.data);
       }
     } catch (err) {
       if (err.status === 401) {
         setSession(null);
       } else if (err.status === 403) {
-        setLedgerError("403 Forbidden: Your role is not authorized to view the 21 CFR Part 11 audit ledger.");
+        setLedgerError("Staff sign-in with audit access is required to view the audit trail.");
       } else {
-        setLedgerError(err.message || "Unable to load audit ledger records.");
+        setLedgerError(err.message || "Unable to load audit trail records.");
       }
-      console.warn("[AURA-AUDIT] Audit logs offline or endpoint rejected:", err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  // 1. Initial fetch on mount or when action filter changes
   useEffect(() => {
     setMounted(true);
 
@@ -74,16 +101,125 @@ export default function AuditLedgerPage() {
     syncAuthAndLogs();
   }, [selectedAction]);
 
-  // 2. Auto-sync hook at component top-level (NOT inside useEffect)
   useAutoSync(() => {
-    if (session) {
+    if (session && !inspectedLogKey) {
       fetchLogs();
     }
   }, 5000);
 
-  // 3. Client-Side RFC-4180 Regulatory CSV Export
+  const visibleLogs = useMemo(() => {
+    return auditLogs.filter((log) => {
+      const operatorText = `${log.operator || ""} ${log.operatorRole || ""}`.toLowerCase();
+      if (userQuery.trim() && !operatorText.includes(userQuery.trim().toLowerCase())) {
+        return false;
+      }
+
+      const targetText = String(log.targetId || "").toLowerCase();
+      if (recordQuery.trim() && !targetText.includes(recordQuery.trim().toLowerCase())) {
+        return false;
+      }
+
+      if (dateFilter) {
+        const rawDate = log.timestamp || log.createdAt;
+        if (!rawDate) return false;
+        const parsed = new Date(rawDate);
+        if (Number.isNaN(parsed.getTime())) return false;
+        const isoDay = parsed.toISOString().slice(0, 10);
+        if (isoDay !== dateFilter) return false;
+      }
+
+      return true;
+    });
+  }, [auditLogs, userQuery, recordQuery, dateFilter]);
+
+  const inspectedLog = useMemo(() => {
+    if (!inspectedLogKey) return null;
+    return visibleLogs.find((item) => getLogKey(item) === inspectedLogKey) || null;
+  }, [inspectedLogKey, visibleLogs]);
+
+  const openDetailModal = async (log) => {
+    const scrollPos = typeof window !== "undefined" ? window.scrollY : 0;
+    setSavedScrollY(scrollPos);
+    setInspectedLogKey(getLogKey(log));
+
+    const storedDigest = String(log.hashDigest || log.sha256Digest || log.hash || "").trim();
+    const rawTs = log.timestamp || log.createdAt;
+    const isoTs = rawTs && !Number.isNaN(new Date(rawTs).getTime())
+      ? new Date(rawTs).toISOString()
+      : "";
+    const prevVal =
+      log.previousValue !== undefined
+        ? log.previousValue
+        : typeof log.diff === "object"
+        ? JSON.stringify(log.diff?.previous || "N/A")
+        : "N/A";
+    const nextVal =
+      log.newValue !== undefined
+        ? log.newValue
+        : typeof log.diff === "object"
+        ? JSON.stringify(log.diff?.current || log.diff || "N/A")
+        : "N/A";
+
+    if (!storedDigest) {
+      setDigestCheck({
+        status: "MISSING",
+        computedHex: "",
+        message: "No digest is stored on this record.",
+      });
+      return;
+    }
+
+    if (!isoTs) {
+      setDigestCheck({
+        status: "UNVERIFIABLE",
+        computedHex: "",
+        message: "Cannot recompute digest because the record timestamp is missing.",
+      });
+      return;
+    }
+
+    const canonicalPayload = `${isoTs}|${log.operator || ""}|${log.action || ""}|${
+      log.targetId || ""
+    }|${String(prevVal)}|${String(nextVal)}|${log.reason || ""}`;
+
+    const computedHex = await computeSha256Hex(canonicalPayload);
+    if (!computedHex) {
+      setDigestCheck({
+        status: "UNVERIFIABLE",
+        computedHex: "",
+        message: "Browser digest check is unavailable in this environment.",
+      });
+      return;
+    }
+
+    if (computedHex.toLowerCase() === storedDigest.toLowerCase()) {
+      setDigestCheck({
+        status: "MATCH",
+        computedHex,
+        message: "Computed SHA-256 matches the stored digest for these record fields.",
+      });
+    } else {
+      setDigestCheck({
+        status: "MISMATCH",
+        computedHex,
+        message:
+          "Computed SHA-256 differs from the stored digest (fields may use a different format or have changed).",
+      });
+    }
+  };
+
+  const closeDetailModal = () => {
+    setInspectedLogKey(null);
+    setDigestCheck({ status: "IDLE", computedHex: "", message: "" });
+    if (typeof window !== "undefined") {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: savedScrollY, behavior: "instant" });
+      });
+    }
+  };
+
   const handleClientExportCSV = () => {
-    if (!auditLogs || auditLogs.length === 0) return;
+    if (!visibleLogs || visibleLogs.length === 0) return;
 
     const headers = [
       "Record ID",
@@ -94,33 +230,52 @@ export default function AuditLedgerPage() {
       "Subject ID",
       "Previous State",
       "New State",
-      "Regulatory Justification Reason",
-      "SHA-256 Cryptographic Hash",
+      "Reason",
+      "Record Digest",
     ];
 
-    const rows = auditLogs.map((log) => [
-      `"${log._id || log.id || "GENESIS"}"`,
+    const rows = visibleLogs.map((log) => [
+      `"${log._id || log.id || "RECORD"}"`,
       `"${new Date(log.timestamp || log.createdAt).toISOString()}"`,
       `"${(log.operator || "SYSTEM").replace(/"/g, '""')}"`,
-      `"${(log.operatorRole || "System Daemon").replace(/"/g, '""')}"`,
+      `"${(log.operatorRole || "System").replace(/"/g, '""')}"`,
       `"${log.action || "UNKNOWN"}"`,
       `"${log.targetId || "N/A"}"`,
-      `"${(log.previousValue || JSON.stringify(log.diff?.previous || "N/A")).replace(/"/g, '""')}"`,
-      `"${(log.newValue || JSON.stringify(log.diff?.current || "N/A")).replace(/"/g, '""')}"`,
-      `"${(log.reason || "Protocol mutation recorded").replace(/"/g, '""')}"`,
+      `"${String(
+        log.previousValue !== undefined
+          ? log.previousValue
+          : typeof log.diff === "object"
+          ? JSON.stringify(log.diff?.previous || "N/A")
+          : "N/A"
+      ).replace(/"/g, '""')}"`,
+      `"${String(
+        log.newValue !== undefined
+          ? log.newValue
+          : typeof log.diff === "object"
+          ? JSON.stringify(log.diff?.current || log.diff || "N/A")
+          : "N/A"
+      ).replace(/"/g, '""')}"`,
+      `"${(log.reason || "Change recorded").replace(/"/g, '""')}"`,
       `"${log.hashDigest || log.sha256Digest || log.hash || "UNHASHED"}"`,
     ]);
 
     const csvContent =
-      "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `AURA_21CFR11_Audit_Export_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `AURA_Audit_Trail_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
+
+  const hasAnyFilter =
+    selectedAction !== "ALL" ||
+    Boolean(userQuery.trim()) ||
+    Boolean(recordQuery.trim()) ||
+    Boolean(dateFilter);
 
   const isAuthenticated = mounted && Boolean(session);
 
@@ -129,27 +284,36 @@ export default function AuditLedgerPage() {
       <Header />
 
       {!isAuthenticated ? (
-        <main className="flex-1 p-4 sm:p-8 flex items-center justify-center">
+        <main className="flex-1 pt-4 p-4 sm:p-8 flex items-center justify-center">
           <div className="max-w-md w-full bg-white border border-[#E8E0D4] p-6 sm:p-8 text-center space-y-4 rounded-[2px] shadow-sm">
             <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E8E0D4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
               <Lock className="w-6 h-6" />
             </div>
             <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
-              Regulatory Audit Station Locked
+              Sign in to view audit trail
             </h1>
-            <p className="text-xs text-[#9E9484] leading-relaxed">
-              21 CFR Part 11 Chain-of-Custody ledgers and cryptographic mutation proofs are restricted to authenticated clinical personnel and compliance officers.
+            <p className="text-xs text-[#786E5E] leading-relaxed">
+              Sign in with an authorized staff account to inspect recorded changes and export CSV
+              records.
             </p>
-            <Link
-              href="/login"
-              className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider"
-            >
-              Sign In via Institutional Staff Portal
-            </Link>
+            <div className="space-y-2">
+              <Link
+                href="/login"
+                className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/"
+                className="w-full bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors block text-center"
+              >
+                Back to overview
+              </Link>
+            </div>
           </div>
         </main>
       ) : (
-        <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1720px] mx-auto w-full space-y-4 sm:space-y-5">
+        <main className="flex-1 pt-4 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1720px] mx-auto w-full space-y-4 sm:space-y-5">
           {ledgerError && (
             <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]">
               {ledgerError}
@@ -162,19 +326,21 @@ export default function AuditLedgerPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#477955]" />
                 <span className="text-[10px] font-mono font-bold text-[#477955] tracking-wider uppercase">
-                  FDA 21 CFR Part 11 Certified Chain of Custody
+                  Protocol AURA-2026-ONC
                 </span>
               </div>
               <h1 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1917] uppercase tracking-tight mt-1">
-                Tamper-Evident Regulatory Mutation Ledger
+                Audit trail
               </h1>
-              <p className="text-xs text-[#9E9484] mt-0.5">
-                Every status gate, checklist modification, and screener intake is SHA-256 hashed upon ingestion.
+              <p className="text-xs text-[#786E5E] mt-0.5">
+                Recorded screening submissions, status updates, checklist edits, cohort moves, and
+                archivals.
               </p>
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
               <button
+                type="button"
                 onClick={fetchLogs}
                 disabled={loading}
                 className="flex-1 sm:flex-initial bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2 px-3 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5"
@@ -183,41 +349,102 @@ export default function AuditLedgerPage() {
                 <span>Refresh</span>
               </button>
               <button
+                type="button"
                 onClick={handleClientExportCSV}
-                className="flex-1 sm:flex-initial bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 shadow-sm text-center"
-                title="Download immutable ledger data per 21 CFR Part 11 requirements"
+                disabled={visibleLogs.length === 0}
+                className="flex-1 sm:flex-initial bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 shadow-sm text-center disabled:opacity-50"
+                title={
+                  !hasAnyFilter
+                    ? "Export all loaded audit records as CSV"
+                    : `Export ${visibleLogs.length} filtered audit records as CSV`
+                }
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Export Regulatory CSV</span>
+                <span>
+                  {!hasAnyFilter
+                    ? `Export all (${visibleLogs.length})`
+                    : `Export filtered (${visibleLogs.length})`}
+                </span>
               </button>
             </div>
           </div>
 
           {/* Ledger Table Container */}
           <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
-            {/* Action Filter Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8E0D4] pb-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Filter className="w-3.5 h-3.5 text-[#9E9484]" />
-                  <span className="text-xs font-semibold text-[#1C1917]">Filter by Action:</span>
-                </div>
-                <select
-                  value={selectedAction}
-                  onChange={(e) => setSelectedAction(e.target.value)}
-                  className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
-                >
-                  <option value="ALL">All Event Types</option>
-                  <option value="PATIENT_INTAKE">Patient Registration (Intake)</option>
-                  <option value="UPDATE_STATUS">Status State Mutation</option>
-                  <option value="CHECKLIST_TOGGLE">Checklist Criterion Verification</option>
-                  <option value="COHORT_REASSIGN">Cohort Reassignment</option>
-                  <option value="SUBJECT_ARCHIVE">Subject Archival (Withdrawn)</option>
-                </select>
+            {/* Filters Bar */}
+            <div className="flex flex-col gap-3 border-b border-[#E8E0D4] pb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-mono uppercase text-[#9E9484] flex items-center gap-1">
+                    <Filter className="w-3 h-3" /> Action
+                  </span>
+                  <select
+                    value={selectedAction}
+                    onChange={(e) => setSelectedAction(e.target.value)}
+                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  >
+                    <option value="ALL">All actions</option>
+                    <option value="PATIENT_INTAKE">Screening intake</option>
+                    <option value="UPDATE_STATUS">Status update</option>
+                    <option value="CHECKLIST_TOGGLE">Eligibility check update</option>
+                    <option value="COHORT_REASSIGN">Cohort move</option>
+                    <option value="SUBJECT_ARCHIVE">Candidate archive</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">User</span>
+                  <input
+                    type="text"
+                    value={userQuery}
+                    onChange={(e) => setUserQuery(e.target.value)}
+                    placeholder="Filter by name or role"
+                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">Record ID</span>
+                  <input
+                    type="text"
+                    value={recordQuery}
+                    onChange={(e) => setRecordQuery(e.target.value)}
+                    placeholder="e.g. #A-9401 or cohort-b1"
+                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">Date</span>
+                  <input
+                    type="date"
+                    value={dateFilter}
+                    onChange={(e) => setDateFilter(e.target.value)}
+                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  />
+                </label>
               </div>
-              <span className="text-xs font-mono text-[#9E9484]">
-                {auditLogs.length} immutable events loaded
-              </span>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#9E9484]">
+                <span>
+                  Showing {visibleLogs.length} of {auditLogs.length} records · CSV exports current
+                  view
+                </span>
+                {hasAnyFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAction("ALL");
+                      setUserQuery("");
+                      setRecordQuery("");
+                      setDateFilter("");
+                    }}
+                    className="text-[#D96538] font-sans font-semibold hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Responsive Horizontal Scroll Table */}
@@ -225,24 +452,25 @@ export default function AuditLedgerPage() {
               <table className="w-full min-w-[760px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[#E8E0D4] text-[#9E9484] uppercase tracking-wider text-[10px]">
-                    <th className="pb-3 font-semibold">Timestamp</th>
-                    <th className="pb-3 font-semibold">Operator</th>
+                    <th className="pb-3 font-semibold">Time</th>
+                    <th className="pb-3 font-semibold">User</th>
                     <th className="pb-3 font-semibold">Action</th>
-                    <th className="pb-3 font-semibold">Target ID</th>
-                    <th className="pb-3 font-semibold">Diff (Prev ➔ New)</th>
+                    <th className="pb-3 font-semibold">Record</th>
+                    <th className="pb-3 font-semibold">Before → After</th>
                     <th className="pb-3 font-semibold">Reason</th>
-                    <th className="pb-3 font-semibold">SHA-256 Digest</th>
+                    <th className="pb-3 font-semibold">Digest</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E8E0D4]/60 font-mono text-[11px]">
-                  {auditLogs.length === 0 ? (
+                  {visibleLogs.length === 0 ? (
                     <tr>
                       <td colSpan="7" className="py-8 text-center text-[#9E9484] font-sans">
-                        No audit records found matching the active criteria.
+                        No audit records match the current filter.
                       </td>
                     </tr>
                   ) : (
-                    auditLogs.map((log) => {
+                    visibleLogs.map((log) => {
+                      const key = getLogKey(log);
                       const hash = log.hashDigest || log.sha256Digest || log.hash || "";
                       const prevVal =
                         log.previousValue !== undefined
@@ -256,20 +484,24 @@ export default function AuditLedgerPage() {
                           : typeof log.diff === "object"
                           ? JSON.stringify(log.diff?.current || log.diff || "N/A")
                           : "N/A";
+                      const tsDate = new Date(log.timestamp || log.createdAt);
 
                       return (
-                        <tr key={log._id || hash || log.timestamp} className="hover:bg-[#FAF7F2]/60 transition-colors">
-                          <td className="py-3 text-[#9E9484] whitespace-nowrap">
-                            {new Date(log.timestamp || log.createdAt).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              second: "2-digit",
-                            })}
+                        <tr key={key} className="hover:bg-[#FAF7F2]/60 transition-colors">
+                          <td className="py-3 text-[#9E9484] whitespace-nowrap tabular-nums">
+                            {Number.isNaN(tsDate.getTime())
+                              ? "—"
+                              : tsDate.toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  second: "2-digit",
+                                  timeZoneName: "short",
+                                })}
                           </td>
                           <td className="py-3 font-semibold font-sans text-[#1C1917] whitespace-nowrap">
                             {log.operator || "System"}
                             <span className="block text-[9px] text-[#9E9484] font-mono">
-                              {log.operatorRole || "Audit Daemon"}
+                              {log.operatorRole || "System"}
                             </span>
                           </td>
                           <td className="py-3 whitespace-nowrap">
@@ -289,22 +521,28 @@ export default function AuditLedgerPage() {
                               {log.action}
                             </span>
                           </td>
-                          <td className="py-3 text-[#1C1917] font-bold whitespace-nowrap">{log.targetId || "N/A"}</td>
+                          <td className="py-3 text-[#1C1917] font-bold whitespace-nowrap">
+                            {log.targetId || "N/A"}
+                          </td>
                           <td className="py-3 text-[#9E9484] whitespace-nowrap">
-                            {String(prevVal)} ➔{" "}
+                            {String(prevVal)} →{" "}
                             <span className="text-[#1C1917] font-semibold">{String(nextVal)}</span>
                           </td>
-                          <td className="py-3 text-[#9E9484] font-sans max-w-[200px] truncate" title={log.reason}>
-                            {log.reason || "Protocol mutation recorded"}
+                          <td
+                            className="py-3 text-[#9E9484] font-sans max-w-[200px] truncate"
+                            title={log.reason}
+                          >
+                            {log.reason || "Change recorded"}
                           </td>
                           <td className="py-3 text-[10px] whitespace-nowrap">
                             <button
-                              onClick={() => setInspectedLog(log)}
+                              type="button"
+                              onClick={() => openDetailModal(log)}
                               className="font-mono text-[#D96538] hover:underline flex items-center gap-1 group bg-[#FAF7F2] px-2 py-0.5 rounded-[2px] border border-[#E8E0D4] hover:border-[#D96538] transition-colors"
-                              title="Verify cryptographic chain and raw payload"
+                              title="Open record details and check digest"
                             >
                               <Lock className="w-2.5 h-2.5 text-[#D96538]" />
-                              <span>{hash ? `${hash.slice(0, 10)}...` : "UNHASHED"}</span>
+                              <span>{hash ? `${hash.slice(0, 10)}...` : "None"}</span>
                             </button>
                           </td>
                         </tr>
@@ -316,66 +554,100 @@ export default function AuditLedgerPage() {
             </div>
           </div>
 
-          {/* Cryptographic Proof Verification Modal */}
+          {/* Record Detail Modal */}
           {inspectedLog && (
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 z-50">
+            <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50">
               <div className="bg-white border border-[#E8E0D4] max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4]">
                   <div className="flex items-center gap-2">
                     <Fingerprint className="w-4 h-4 text-[#D96538]" />
                     <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] font-mono">
-                      21 CFR Part 11 Cryptographic Attestation Proof
+                      Audit record detail
                     </span>
                   </div>
                   <button
-                    onClick={() => setInspectedLog(null)}
+                    type="button"
+                    onClick={closeDetailModal}
                     className="text-[#9E9484] hover:text-[#1C1917] transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] flex items-center justify-between">
+                <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#477955]" />
+                    {digestCheck.status === "MATCH" ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#477955] flex-shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 text-[#8A5A12] flex-shrink-0" />
+                    )}
                     <div>
-                      <span className="text-xs font-bold text-[#1C1917] block">Ledger Hash Digest Validated</span>
-                      <span className="text-[10px] text-[#9E9484] font-mono">
-                        Algorithm: SHA-256 with HMAC Electronic Signature
+                      <span className="text-xs font-bold text-[#1C1917] block">
+                        {digestCheck.message || "Checking stored digest..."}
+                      </span>
+                      <span className="text-[10px] text-[#786E5E] font-mono">
+                        Recorded at{" "}
+                        {new Date(
+                          inspectedLog.timestamp || inspectedLog.createdAt
+                        ).toLocaleString([], { timeZoneName: "short" })}
                       </span>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono bg-[#477955]/10 text-[#477955] px-2 py-0.5 rounded-[2px] font-bold">
-                    MATCH_OK
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded-[2px] font-bold flex-shrink-0 ${
+                      digestCheck.status === "MATCH"
+                        ? "bg-[#477955]/10 text-[#477955]"
+                        : "bg-[#C58B39]/15 text-[#8A5A12]"
+                    }`}
+                  >
+                    {digestCheck.status === "MATCH"
+                      ? "MATCHES"
+                      : digestCheck.status === "MISSING"
+                      ? "NO DIGEST"
+                      : "CHECK RESULT"}
                   </span>
                 </div>
 
                 <div className="space-y-3 text-xs font-mono">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-[#9E9484] block mb-1">
-                      Canonical Payload SHA-256 Digest
+                      Stored Digest
                     </span>
                     <div className="p-2.5 bg-gray-900 text-[#FAF7F2] rounded-[2px] break-all select-all font-mono text-[11px] leading-relaxed border border-gray-800">
-                      {inspectedLog.hashDigest || inspectedLog.sha256Digest || inspectedLog.hash || "Genesis Root Record"}
+                      {inspectedLog.hashDigest ||
+                        inspectedLog.sha256Digest ||
+                        inspectedLog.hash ||
+                        "Not recorded"}
                     </div>
                   </div>
+
+                  {digestCheck.computedHex && (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-[#9E9484] block mb-1">
+                        Recomputed Digest (SHA-256)
+                      </span>
+                      <div className="p-2.5 bg-[#FAF7F2] text-[#1C1917] rounded-[2px] break-all font-mono text-[11px] leading-relaxed border border-[#E8E0D4]">
+                        {digestCheck.computedHex}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
                       <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
-                        Authenticated Operator
+                        User
                       </span>
                       <span className="text-[#1C1917] font-semibold text-xs mt-0.5 block">
                         {inspectedLog.operator || "SYSTEM"}
                       </span>
                       <span className="text-[10px] text-[#9E9484] block">
-                        {inspectedLog.operatorRole || "Daemon"}
+                        {inspectedLog.operatorRole || "System"}
                       </span>
                     </div>
 
                     <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
                       <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
-                        Target Entity Reference
+                        Record
                       </span>
                       <span className="text-[#1C1917] font-bold text-xs mt-0.5 block">
                         {inspectedLog.targetId || "N/A"}
@@ -388,18 +660,18 @@ export default function AuditLedgerPage() {
 
                   <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
                     <span className="text-[10px] font-bold text-[#9E9484] uppercase block mb-0.5">
-                      Regulatory Justification Statement
+                      Reason
                     </span>
                     <p className="text-[#1C1917] font-sans text-xs italic">
-                      "{inspectedLog.reason || "Protocol mutation recorded"}"
+                      "{inspectedLog.reason || "Change recorded"}"
                     </p>
                   </div>
 
                   <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
                     <span className="text-[10px] font-bold text-[#9E9484] uppercase block mb-0.5">
-                      State Mutation Vector
+                      Before → After
                     </span>
-                    <div className="flex items-center gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-xs flex-wrap">
                       <span className="bg-red-50 text-red-700 px-1.5 py-0.5 rounded-[2px] border border-red-200">
                         {String(
                           inspectedLog.previousValue !== undefined
@@ -407,7 +679,7 @@ export default function AuditLedgerPage() {
                             : inspectedLog.diff?.previous || "NULL"
                         )}
                       </span>
-                      <span className="text-[#9E9484]">➔</span>
+                      <span className="text-[#9E9484]">→</span>
                       <span className="bg-green-50 text-green-700 px-1.5 py-0.5 rounded-[2px] border border-green-200 font-bold">
                         {String(
                           inspectedLog.newValue !== undefined
@@ -421,10 +693,11 @@ export default function AuditLedgerPage() {
 
                 <div className="pt-2 border-t border-[#E8E0D4] flex justify-end">
                   <button
-                    onClick={() => setInspectedLog(null)}
+                    type="button"
+                    onClick={closeDetailModal}
                     className="bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors"
                   >
-                    Close Proof Inspector
+                    Close
                   </button>
                 </div>
               </div>

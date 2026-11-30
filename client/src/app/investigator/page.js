@@ -21,6 +21,10 @@ export default function DashboardPage() {
   const [fetchError, setFetchError] = useState("");
   const [mutationError, setMutationError] = useState("");
 
+  useEffect(() => {
+    document.title = "Investigator Hub · AURA";
+  }, []);
+
   const loadCandidates = async () => {
     setLoadingCandidates(true);
     setFetchError("");
@@ -39,9 +43,9 @@ export default function DashboardPage() {
       if (err.status === 401) {
         setSession(null);
       } else if (err.status === 403) {
-        setFetchError("403 Forbidden: Your role is not authorized to view candidate dossiers.");
+        setFetchError("Investigator access is required to view candidate records.");
       } else {
-        setFetchError(err.message || "Unable to load candidates from server.");
+        setFetchError(err.message || "Unable to load candidates.");
       }
     } finally {
       setLoadingCandidates(false);
@@ -93,8 +97,8 @@ export default function DashboardPage() {
     } catch (err) {
       setMutationError(
         err.status === 403
-          ? `403 Forbidden: ${err.message || "Investigator role required."}`
-          : err.message || "Failed to update subject status."
+          ? err.message || "Investigator role is required to update candidate status."
+          : err.message || "Could not update candidate status."
       );
     }
   };
@@ -123,8 +127,8 @@ export default function DashboardPage() {
     } catch (err) {
       setMutationError(
         err.status === 403
-          ? `403 Forbidden: ${err.message || "Investigator role required."}`
-          : err.message || "Failed to update inclusion checklist."
+          ? err.message || "Investigator role is required to update eligibility checks."
+          : err.message || "Could not update eligibility check."
       );
     }
   };
@@ -142,30 +146,36 @@ export default function DashboardPage() {
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
 
       {!isAuthenticated ? (
-        <main className="flex-1 p-4 sm:p-8 flex items-center justify-center">
+        <main className="flex-1  p-4 sm:p-8 flex items-center justify-center">
           <div className="max-w-md w-full bg-white border border-[#E8E0D4] p-6 sm:p-8 text-center space-y-4 rounded-[2px] shadow-sm">
             <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E8E0D4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
               <Lock className="w-6 h-6" />
             </div>
             <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
-              Clinical Workstation Locked
+              Sign in to view candidates
             </h1>
-            <p className="text-xs text-[#9E9484] leading-relaxed">
-              Patient dossiers, vitals telemetry, and oncological biomarker profiles are restricted to authenticated study investigators.
+            <p className="text-xs text-[#786E5E] leading-relaxed">
+              Sign in with an investigator account to review candidate records, eligibility
+              checks, and status updates.
             </p>
             <Link
               href="/login"
               className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider"
             >
-              Sign In via Institutional Staff Portal
+              Sign in
             </Link>
           </div>
         </main>
       ) : (
         <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 max-w-[1720px] mx-auto w-full">
           {(fetchError || mutationError) && (
-            <div className="lg:col-span-12 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]">
-              {fetchError || mutationError}
+            <div className="lg:col-span-12 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px] flex flex-wrap items-center justify-between gap-2">
+              <span>{fetchError || mutationError}</span>
+              {fetchError && (
+                <Link href="/" className="underline font-semibold">
+                  Return to overview
+                </Link>
+              )}
             </div>
           )}
 
@@ -174,7 +184,7 @@ export default function DashboardPage() {
             <AnalyticsPanel candidates={candidates} />
             {loadingCandidates && candidates.length === 0 ? (
               <div className="bg-white p-6 rounded-[2px] border border-[#E8E0D4] text-xs text-[#9E9484] font-mono">
-                Loading candidate records from database...
+                Loading candidate records...
               </div>
             ) : (
               <CandidateTable

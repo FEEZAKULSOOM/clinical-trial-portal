@@ -36,7 +36,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   const [savingSettings, setSavingSettings] = useState(false);
   const [serverSession, setServerSession] = useState(null);
 
-  // Live Database Backed State
   const [siteSettings, setSiteSettings] = useState({
     siteId: "US-MA-001",
     telemetryRate: "250Hz",
@@ -45,6 +44,11 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   });
 
   const [notifications, setNotifications] = useState([]);
+
+  const loginHref =
+    pathname && pathname !== "/login"
+      ? `/login?next=${encodeURIComponent(pathname)}`
+      : "/login";
 
   const syncSystemData = async (authenticated) => {
     try {
@@ -117,6 +121,14 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   const isDoctor = normalizedRole.includes("INVESTIGATOR") || normalizedRole.includes("DOCTOR");
   const isAuditor = normalizedRole.includes("AUDIT") || normalizedRole.includes("COMPLIANCE");
 
+  const roleDisplayName = isAdmin
+    ? "Site Administrator"
+    : isDoctor
+    ? "Principal Investigator"
+    : isAuditor
+    ? "Compliance Officer"
+    : currentUser?.title || currentUser?.role || "Staff";
+
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const handleLogout = async () => {
@@ -160,10 +172,10 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-[#E8E0D4] px-4 md:px-6 lg:px-8">
-      <div className="h-16 flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-40 bg-[#FFFFFF] border-b border-[#E8E0D4] px-4 md:px-6 lg:px-8">
+      <div className="h-16 flex items-center justify-between gap-2">
         {/* Left: Brand & Navigation */}
-        <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
+        <div className="flex items-center gap-3 sm:gap-4 md:gap-6 min-w-0">
           <button
             onClick={() => {
               setMobileMenuOpen(!mobileMenuOpen);
@@ -171,7 +183,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
               setSettingsOpen(false);
               setRoleMenuOpen(false);
             }}
-            className="md:hidden p-1.5 text-[#1C1917] hover:bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] transition-colors"
+            className="md:hidden p-1.5 text-[#1C1917] hover:bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] transition-colors flex-shrink-0"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -179,7 +191,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
           <Link
             href="/"
-            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
+            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer flex-shrink-0"
           >
             <span className="w-7 h-7 bg-[#D96538] text-white flex items-center justify-center font-bold text-xs rounded-[2px] shadow-sm">
               A
@@ -189,20 +201,19 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                 AURA
               </span>
               <span className="text-[9px] font-mono text-[#9E9484] uppercase tracking-wider mt-0.5 hidden sm:block">
-                Clinical Intelligence
+                AURA-2026-ONC · {siteSettings.siteId || "US-MA-001"}
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-2 text-xs font-medium text-[#9E9484] ml-2">
+          <nav className="hidden md:flex items-center gap-2 text-xs font-medium text-[#9E9484] ml-2 flex-wrap">
             {mounted && isAuthenticated ? (
               <>
-                {/* 1. DOCTOR: Investigator Hub */}
                 {isDoctor && (
                   <Link
                     href="/investigator"
-                    className={`transition-colors py-1 px-2 flex items-center gap-1.5 ${
+                    className={`transition-colors py-1 px-2 flex items-center gap-1.5 whitespace-nowrap ${
                       pathname === "/investigator"
                         ? "text-[#1C1917] font-bold border-b-2 border-[#1C1917]"
                         : "text-[#9E9484] hover:text-[#1C1917]"
@@ -213,49 +224,46 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   </Link>
                 )}
 
-                {/* 2. ADMIN: Admin Panel */}
                 {isAdmin && (
                   <Link
                     href="/admin"
-                    className={`transition-colors py-1 px-2 flex items-center gap-1.5 ${
+                    className={`transition-colors py-1 px-2 flex items-center gap-1.5 whitespace-nowrap ${
                       pathname === "/admin"
                         ? "text-[#1C1917] font-bold border-b-2 border-[#D96538]"
                         : "text-[#9E9484] hover:text-[#1C1917]"
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5 text-[#D96538]" />
-                    <span>Admin Panel</span>
+                    <span>Cohorts</span>
                   </Link>
                 )}
 
-                {/* 3. AUDITOR & ADMIN: 21 CFR Part 11 Audit */}
                 {(isAuditor || isAdmin) && (
                   <Link
                     href="/audit"
-                    className={`transition-colors py-1 px-2.5 rounded-[2px] border flex items-center gap-1.5 ${
+                    className={`transition-colors py-1 px-2.5 rounded-[2px] border flex items-center gap-1.5 whitespace-nowrap ${
                       pathname === "/audit"
                         ? "border-[#477955] text-[#477955] bg-[#477955]/10 font-bold"
                         : "border-[#E8E0D4] text-[#1C1917] hover:bg-[#FAF7F2]"
                     }`}
                   >
                     <Shield className="w-3.5 h-3.5 text-[#477955]" />
-                    <span>21 CFR Part 11 Audit</span>
+                    <span>Audit trail</span>
                   </Link>
                 )}
 
-                {/* Intake Screener: Permitted for Doctor & Admin */}
                 {(isDoctor || isAdmin) && (
                   <>
                     <span className="text-[#E8E0D4]">/</span>
                     <Link
                       href="/screener"
-                      className={`transition-colors px-2 py-0.5 rounded-[2px] border ${
+                      className={`transition-colors px-2 py-0.5 rounded-[2px] border whitespace-nowrap ${
                         pathname === "/screener"
                           ? "border-[#D96538] text-white bg-[#D96538] font-semibold"
                           : "border-[#D96538]/40 text-[#D96538] font-semibold hover:bg-[#D96538] hover:text-white"
                       }`}
                     >
-                      + Intake Screener
+                      Screening
                     </Link>
                   </>
                 )}
@@ -264,37 +272,37 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
               <>
                 <Link
                   href="/"
-                  className={`transition-colors py-1 px-1.5 ${
+                  className={`transition-colors py-1 px-1.5 whitespace-nowrap ${
                     pathname === "/"
                       ? "text-[#1C1917] font-bold border-b-2 border-[#1C1917]"
                       : "text-[#9E9484] hover:text-[#1C1917]"
                   }`}
                 >
-                  Protocol Overview
+                  Overview
                 </Link>
                 <span className="text-[#E8E0D4]">/</span>
                 <Link
                   href="/screener"
-                  className={`transition-colors px-2 py-0.5 rounded-[2px] border ${
+                  className={`transition-colors px-2 py-0.5 rounded-[2px] border whitespace-nowrap ${
                     pathname === "/screener"
                       ? "border-[#D96538] text-white bg-[#D96538] font-semibold"
                       : "border-[#D96538]/40 text-[#D96538] font-semibold hover:bg-[#D96538] hover:text-white"
                   }`}
                 >
-                  + Intake Screener
+                  Screening
                 </Link>
               </>
             )}
           </nav>
         </div>
 
-        {/* Center Desktop Search (Shown where searchQuery handler is wired) */}
+        {/* Center Desktop Search */}
         {mounted && isAuthenticated && typeof setSearchQuery === "function" && (
           <div className="flex-1 max-w-xs md:max-w-md mx-3 md:mx-6 relative hidden lg:block">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
             <input
               type="text"
-              placeholder="Search candidates, trials, or biomarkers..."
+              placeholder="Search candidates or IDs..."
               value={searchQuery || ""}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-4 py-1.5 text-xs text-[#1C1917] placeholder-[#9E9484] focus:outline-none focus:border-[#D96538] transition-colors"
@@ -303,10 +311,9 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
         )}
 
         {/* Right Tools & Account Session */}
-        <div className="flex items-center gap-2 md:gap-3 relative">
+        <div className="flex items-center gap-2 md:gap-3 relative flex-shrink-0">
           {mounted && isAuthenticated ? (
             <>
-              {/* Notifications Bell */}
               <div className="relative">
                 <button
                   onClick={() => {
@@ -315,7 +322,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     setRoleMenuOpen(false);
                   }}
                   className="text-[#9E9484] hover:text-[#1C1917] transition-colors p-1.5 relative rounded-[2px] hover:bg-[#FAF7F2]"
-                  title="Database Telemetry Alerts"
+                  title="Alerts"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
@@ -327,9 +334,9 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-auto mt-2 sm:w-96 bg-white border border-[#E8E0D4] shadow-2xl rounded-[2px] py-2 z-50">
                     <div className="px-4 py-2 border-b border-[#E8E0D4] flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Radio className="w-3.5 h-3.5 text-[#D96538] animate-pulse" />
+                        <Radio className="w-3.5 h-3.5 text-[#D96538]" />
                         <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
-                          Live DB Telemetry Alerts ({unreadCount})
+                          Alerts ({unreadCount})
                         </span>
                       </div>
                       {unreadCount > 0 && (
@@ -345,7 +352,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     <div className="max-h-80 overflow-y-auto divide-y divide-[#E8E0D4]/60">
                       {notifications.length === 0 ? (
                         <div className="p-4 text-center text-xs text-[#9E9484]">
-                          No active telemetry alerts recorded in database.
+                          No active alerts.
                         </div>
                       ) : (
                         notifications.map((n) => (
@@ -353,7 +360,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                             key={n._id || n.id}
                             className={`p-3 text-xs flex gap-3 ${n.read ? "bg-white" : "bg-[#FAF7F2]/80"}`}
                           >
-                            <div className="mt-0.5">
+                            <div className="mt-0.5 flex-shrink-0">
                               {n.type === "SAFETY" || n.type === "ALERT" ? (
                                 <AlertTriangle className="w-4 h-4 text-[#D96538]" />
                               ) : n.type === "CAPACITY" ? (
@@ -362,17 +369,19 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                                 <CheckCircle2 className="w-4 h-4 text-[#477955]" />
                               )}
                             </div>
-                            <div className="flex-1">
-                              <div className="flex justify-between items-start">
-                                <span className="font-semibold text-[#1C1917]">{n.title}</span>
-                                <span className="text-[10px] text-[#9E9484]">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex justify-between items-start gap-2">
+                                <span className="font-semibold text-[#1C1917] break-words">
+                                  {n.title}
+                                </span>
+                                <span className="text-[10px] text-[#9E9484] flex-shrink-0">
                                   {new Date(n.createdAt).toLocaleTimeString([], {
                                     hour: "2-digit",
                                     minute: "2-digit",
                                   })}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-[#9E9484] mt-0.5 leading-relaxed">
+                              <p className="text-[11px] text-[#9E9484] mt-0.5 leading-relaxed break-words">
                                 {n.detail}
                               </p>
                             </div>
@@ -384,7 +393,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                 )}
               </div>
 
-              {/* Protocol Settings Modal */}
               <div className="relative">
                 <button
                   onClick={() => {
@@ -393,7 +401,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     setRoleMenuOpen(false);
                   }}
                   className="text-[#9E9484] hover:text-[#1C1917] transition-colors p-1.5 rounded-[2px] hover:bg-[#FAF7F2]"
-                  title="Trial Site Settings"
+                  title="Site settings"
                 >
                   <Settings className="w-4 h-4" />
                 </button>
@@ -402,7 +410,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-auto mt-2 sm:w-96 bg-white border border-[#E8E0D4] shadow-2xl rounded-[2px] p-5 z-50">
                     <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4] mb-4">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
-                        MongoDB Protocol Parameters
+                        Site settings
                       </span>
                       <button
                         onClick={() => setSettingsOpen(false)}
@@ -415,7 +423,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                     <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
                       <div>
                         <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">
-                          Site Registry Identifier
+                          Site identifier
                         </label>
                         <input
                           type="text"
@@ -427,7 +435,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
                       <div>
                         <label className="block text-[11px] font-semibold text-[#9E9484] uppercase">
-                          ECG Waveform Sampling Rate
+                          Telemetry sampling rate
                         </label>
                         <select
                           value={siteSettings.telemetryRate || "250Hz"}
@@ -436,19 +444,19 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                           }
                           className="w-full mt-1 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-1.5 font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
                         >
-                          <option value="125Hz">125 Hz (Bandwidth Optimized)</option>
-                          <option value="250Hz">250 Hz (Clinical Standard)</option>
-                          <option value="500Hz">500 Hz (Diagnostic High-Res)</option>
+                          <option value="125Hz">125 Hz</option>
+                          <option value="250Hz">250 Hz</option>
+                          <option value="500Hz">500 Hz</option>
                         </select>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2">
+                      <div className="flex items-center justify-between gap-3 pt-2">
                         <div>
                           <span className="font-semibold text-[#1C1917] block">
-                            21 CFR Part 11 Enforce Digest
+                            Require change reason
                           </span>
                           <span className="text-[10px] text-[#9E9484]">
-                            Mandatory SHA-256 for all writes
+                            Record a reason for status and cohort edits
                           </span>
                         </div>
                         <input
@@ -457,7 +465,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                           onChange={(e) =>
                             setSiteSettings({ ...siteSettings, enforce21CFR11: e.target.checked })
                           }
-                          className="w-4 h-4 accent-[#D96538] cursor-pointer"
+                          className="w-4 h-4 accent-[#D96538] cursor-pointer flex-shrink-0"
                         />
                       </div>
 
@@ -467,7 +475,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                         className="w-full mt-4 bg-[#1C1917] hover:bg-[#D96538] text-white py-2 px-3 rounded-[2px] font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
                         <Save className={`w-3.5 h-3.5 ${savingSettings ? "animate-spin" : ""}`} />
-                        {savingSettings ? "Persisting to Atlas..." : "Save Protocol Parameters"}
+                        {savingSettings ? "Saving..." : "Save settings"}
                       </button>
                     </form>
                   </div>
@@ -476,7 +484,6 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
 
               <div className="h-4 w-px bg-[#E8E0D4]" />
 
-              {/* Authenticated Account Menu */}
               <div className="relative">
                 <button
                   onClick={() => {
@@ -487,15 +494,15 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   className="flex items-center gap-1.5 sm:gap-2 cursor-pointer focus:outline-none p-1 rounded-[2px] hover:bg-[#FAF7F2]"
                 >
                   <div className="w-7 h-7 rounded-[2px] bg-[#E8E0D4] border border-[#D96538]/30 flex items-center justify-center text-xs font-semibold text-[#1C1917]">
-                    {currentUser?.name?.slice(0, 2).toUpperCase() || "ST"}
+                    {roleDisplayName.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="hidden lg:flex flex-col text-left">
                     <span className="text-xs font-semibold leading-tight flex items-center gap-1">
-                      {currentUser?.name}
+                      {roleDisplayName}
                       <ChevronDown className="w-3 h-3 text-[#9E9484]" />
                     </span>
                     <span className="text-[10px] text-[#9E9484] flex items-center gap-1">
-                      <span>{currentUser?.title || currentUser?.role}</span>
+                      <span>{currentUser?.role || (isAdmin ? "ADMIN" : isDoctor ? "INVESTIGATOR" : "AUDITOR")}</span>
                       {isAdmin && (
                         <span className="text-[9px] bg-[#D96538]/10 text-[#D96538] font-mono px-1 rounded-[2px]">
                           ADMIN
@@ -508,34 +515,37 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                 {roleMenuOpen && (
                   <div className="absolute right-0 mt-2 w-64 bg-white border border-[#E8E0D4] shadow-2xl rounded-[2px] py-2 z-50">
                     <div className="px-3.5 py-1.5 text-[10px] font-semibold text-[#9E9484] uppercase tracking-wider border-b border-[#E8E0D4]">
-                      Authenticated Institutional Session
+                      Signed-in session
                     </div>
 
-                    <div className="p-3.5 bg-[#FAF7F2] m-2 rounded-[2px] border border-[#E8E0D4] space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#1C1917]">{currentUser?.name}</span>
-                        <span className="text-[9px] font-mono font-bold uppercase px-1 rounded-[2px] bg-white border border-[#E8E0D4]">
-                          {currentUser?.badge ||
-                            (isAdmin ? "Admin" : isDoctor ? "Doctor" : "Auditor")}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-[#9E9484] block font-mono">
-                        {currentUser?.email}
-                      </span>
-                      <div className="pt-1 text-[9px] text-[#477955] font-mono flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#477955]" />
-                        <span>21 CFR Part 11 Session Verified</span>
-                      </div>
-                    </div>
-
-                    <div className="px-2 pt-1 border-t border-[#E8E0D4]">
+                    <div className="px-2 pt-1 pb-1 border-b border-[#E8E0D4]">
                       <button
                         onClick={handleLogout}
                         className="w-full px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 font-semibold transition-colors rounded-[2px]"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out of Station</span>
+                        <span>Sign out</span>
                       </button>
+                    </div>
+
+                    <div className="p-3.5 bg-[#FAF7F2] m-2 rounded-[2px] border border-[#E8E0D4] space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#1C1917]">{roleDisplayName}</span>
+                        <span className="text-[9px] font-mono font-bold uppercase px-1 rounded-[2px] bg-white border border-[#E8E0D4]">
+                          {currentUser?.role ||
+                            (isAdmin ? "ADMIN" : isDoctor ? "INVESTIGATOR" : "AUDITOR")}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-[#9E9484] block font-mono break-all">
+                        {currentUser?.email}
+                      </span>
+                      <span className="text-[10px] text-[#9E9484] block font-mono">
+                        Study: AURA-2026-ONC · Site:{" "}
+                        {currentUser?.siteId || siteSettings.siteId || "US-MA-001"}
+                      </span>
+                      <span className="text-[10px] text-[#9E9484] block pt-0.5">
+                        Session stays active for up to 8 hours.
+                      </span>
                     </div>
                   </div>
                 )}
@@ -543,11 +553,11 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
             </>
           ) : (
             <Link
-              href="/login"
-              className="bg-[#1C1917] hover:bg-[#D96538] text-white px-3.5 py-1.5 rounded-[2px] text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+              href={loginHref}
+              className="bg-[#1C1917] hover:bg-[#D96538] text-white px-3.5 py-1.5 rounded-[2px] text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>Staff Login</span>
+              <span>Sign in</span>
             </Link>
           )}
         </div>
@@ -559,6 +569,19 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
           <div className="flex flex-col space-y-1">
             {mounted && isAuthenticated ? (
               <>
+                <button
+                  onClick={handleLogout}
+                  className="w-full text-xs px-3 py-2 text-left text-red-600 font-semibold hover:bg-red-50 transition-colors flex items-center gap-2.5 border-b border-[#E8E0D4] mb-1"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+
+                <div className="px-3 py-1.5 text-[10px] font-mono text-[#9E9484] border-b border-[#E8E0D4]/60 mb-1">
+                  {roleDisplayName} · {currentUser?.role || (isAdmin ? "ADMIN" : isDoctor ? "INVESTIGATOR" : "AUDITOR")} ·{" "}
+                  {currentUser?.siteId || siteSettings.siteId || "US-MA-001"}
+                </div>
+
                 {isDoctor && (
                   <Link
                     href="/investigator"
@@ -588,7 +611,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   >
                     <div className="flex items-center gap-2.5">
                       <Layers className="w-3.5 h-3.5 text-[#D96538]" />
-                      <span>Admin Panel</span>
+                      <span>Cohorts</span>
                     </div>
                   </Link>
                 )}
@@ -605,7 +628,7 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   >
                     <div className="flex items-center gap-2.5">
                       <FileSpreadsheet className="w-3.5 h-3.5" />
-                      <span>21 CFR Part 11 Audit</span>
+                      <span>Audit trail</span>
                     </div>
                   </Link>
                 )}
@@ -618,18 +641,10 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   >
                     <div className="flex items-center gap-2.5">
                       <PlusCircle className="w-3.5 h-3.5" />
-                      <span>+ Intake Screener</span>
+                      <span>Screening</span>
                     </div>
                   </Link>
                 )}
-
-                <button
-                  onClick={handleLogout}
-                  className="w-full text-xs px-3 py-2 text-left text-red-600 font-semibold hover:bg-red-50 transition-colors flex items-center gap-2.5 pt-2 border-t border-[#E8E0D4]"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out of Station</span>
-                </button>
               </>
             ) : (
               <>
@@ -638,22 +653,22 @@ export default function Header({ searchQuery, setSearchQuery, activeRole, setAct
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-xs px-3 py-2 text-[#1C1917] font-semibold hover:bg-[#FAF7F2]"
                 >
-                  Protocol Overview
+                  Overview
                 </Link>
                 <Link
                   href="/screener"
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-xs px-3 py-2 text-[#D96538] font-bold hover:bg-[#FAF7F2]"
                 >
-                  + Intake Screener
+                  Screening
                 </Link>
                 <Link
-                  href="/login"
+                  href={loginHref}
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-xs px-3 py-2 text-[#1C1917] font-semibold hover:bg-[#FAF7F2] flex items-center gap-2 border-t border-[#E8E0D4]"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Staff Login</span>
+                  <span>Sign in</span>
                 </Link>
               </>
             )}

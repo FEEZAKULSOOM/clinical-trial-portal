@@ -10,6 +10,7 @@ import dns from "dns";
 
 // Fix Node.js Windows SRV DNS resolution for MongoDB Atlas
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
+
 const initialCandidates = [
   {
     patientId: "#A-9402",
@@ -91,21 +92,20 @@ async function seed() {
       throw new Error("MONGODB_URI is undefined. Check server/.env file.");
     }
     await mongoose.connect(process.env.MONGODB_URI);
-    console.log("[SEED] Connected to DB.");
+    console.log("[SEED] Connected to database.");
 
     await Candidate.deleteMany({});
     await AuditLog.deleteMany({});
-    console.log("[SEED] Cleared previous candidates and audit logs.");
+    console.log("[SEED] Cleared existing candidates and audit logs.");
 
     await Candidate.insertMany(initialCandidates);
-    console.log("[SEED] Seeded 4 clinical baseline candidates.");
+    console.log("[SEED] Seeded 4 baseline candidates.");
 
     const timestamp = new Date().toISOString();
-    const rawPayload = `${timestamp}|SYSTEM|GENESIS_SEED|ALL|INITIAL_DB|Initial clinical baseline seeded`;
+    const rawPayload = `${timestamp}|SYSTEM|GENESIS_SEED|ALL|EMPTY|Initial baseline seeded`;
     const hashDigest = crypto.createHash("sha256").update(rawPayload).digest("hex");
 
-
-await AuditLog.create({
+    await AuditLog.create({
       timestamp,
       operator: "Nilesh Sahu",
       operatorRole: "Site Administrator",
@@ -113,11 +113,11 @@ await AuditLog.create({
       targetId: "SYSTEM",
       previousValue: "EMPTY",
       newValue: "SEEDED_4_RECORDS",
-      reason: "Initial clinical staging environment setup",
+      reason: "Initial baseline data seeded for study",
       hashDigest,
     });
-    console.log("[SEED] Created genesis 21 CFR Part 11 audit record.");
-    console.log("[SEED] Seeding successful.");
+    console.log("[SEED] Created initial audit record.");
+    console.log("[SEED] Seeding completed.");
     process.exit(0);
   } catch (error) {
     console.error("[SEED ERROR]", error);

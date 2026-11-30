@@ -1,79 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  Stethoscope,
-  UserCog,
-  Shield,
   ArrowRight,
   KeyRound,
   Mail,
   AlertCircle,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { auraFetch } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [selectedPreset, setSelectedPreset] = useState("doctor");
-  const [email, setEmail] = useState("doctor@aura.org");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
- const staffProfiles = [
-    {
-      id: "doctor",
-      name: "Dr. Aditya Raj",
-      role: "INVESTIGATOR",
-      displayRole: "Principal Investigator",
-      email: "doctor@aura.org",
-      badge: "Doctor",
-      targetPath: "/investigator",
-      icon: Stethoscope,
-      isAdmin: false,
-      desc: "Patient dossiers, baseline biomarkers, telemetry monitoring, and Phase II inclusion sign-off.",
-    },
-    {
-      id: "admin",
-      name: "Nilesh Sahu",
-      role: "ADMIN",
-      displayRole: "Site Administrator",
-      email: "admin@aura.org",
-      badge: "Admin",
-      targetPath: "/admin",
-      icon: UserCog,
-      isAdmin: true,
-      desc: "Protocol freeze gates, cohort quota capacity overrides, and operator role delegation.",
-    },
-    {
-      id: "auditor",
-      name: "Gaurav",
-      role: "AUDITOR",
-      displayRole: "Compliance Officer",
-      email: "auditor@aura.org",
-      badge: "Auditor",
-      targetPath: "/audit",
-      icon: Shield,
-      isAdmin: false,
-      desc: "Read-only access to tamper-evident SHA-256 mutation ledgers and regulatory CSV exports.",
-    },
-  ];
-  const handleSelectPreset = (p) => {
-    setSelectedPreset(p.id);
-    setEmail(p.email);
-    setPassword("");
-    setErrorMsg("");
-  };
+  useEffect(() => {
+    document.title = "Sign in · AURA";
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg("");
 
     if (!email.trim() || !password.trim()) {
-      setErrorMsg("Institutional email and cryptographic password are required.");
+      setErrorMsg("Enter your email and password.");
       return;
     }
 
@@ -97,14 +54,14 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
-      setErrorMsg(err.message || "Invalid institutional credentials. Incorrect password.");
+      setErrorMsg(err.message || "Incorrect email or password.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col justify-between font-sans">
+    <div className="min-h-screen -mt-16 bg-[#FAF7F2] text-[#1C1917] flex flex-col justify-between font-sans">
       {/* Top Branding Header */}
       <header className="border-b border-[#E8E0D4] bg-white px-4 md:px-8 py-3.5 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5">
@@ -116,7 +73,7 @@ export default function LoginPage() {
               AURA
             </span>
             <span className="text-[9px] font-mono text-[#9E9484] uppercase tracking-wider mt-0.5">
-              Clinical Intelligence
+              AURA-2026-ONC · US-MA-001
             </span>
           </div>
         </Link>
@@ -125,107 +82,85 @@ export default function LoginPage() {
           href="/"
           className="text-xs font-semibold text-[#9E9484] hover:text-[#1C1917] transition-colors"
         >
-          ← Return to Public Protocol
+          ← Back to overview
         </Link>
       </header>
 
-      {/* Main Authentication Card */}
+      {/* Main Sign-in Card */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-6">
-        <div className="max-w-xl w-full bg-white border border-[#E8E0D4] rounded-[2px] shadow-sm p-6 sm:p-8 space-y-6">
+        <div className="max-w-md w-full bg-white border border-[#E8E0D4] rounded-[2px] shadow-sm p-6 sm:p-8 space-y-6">
           <div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#477955]" />
-              <span className="text-[10px] font-mono font-bold text-[#477955] uppercase tracking-wider">
-                FDA 21 CFR Part 11 Subpart B Authentication Gateway
-              </span>
-            </div>
-            <h1 className="text-xl font-bold uppercase tracking-tight text-[#1C1917] mt-1.5">
-              Institutional Staff Portal
+            <span className="text-[10px] font-mono font-bold text-[#9E9484] uppercase tracking-wider">
+              Study AURA-2026-ONC
+            </span>
+            <h1 className="text-xl font-bold uppercase tracking-tight text-[#1C1917] mt-1">
+              Sign in
             </h1>
-            <p className="text-xs text-[#9E9484] mt-0.5">
-              Authenticate via cryptographic credentials to access your designated clinical workstation.
+            <p className="text-xs text-[#786E5E] mt-1">
+              Sign in with your assigned staff account to open your workspace.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-5">
-            {/* Operator Persona Selection */}
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-2 font-mono">
-                Select Authorized Clinical Identity
+              <label
+                htmlFor="login-email"
+                className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono"
+              >
+                Email
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {staffProfiles.map((p) => {
-                  const Icon = p.icon;
-                  const isSelected = selectedPreset === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handleSelectPreset(p)}
-                      className={`p-3 text-left border rounded-[2px] transition-all flex flex-col justify-between space-y-2 ${
-                        isSelected
-                          ? "border-[#D96538] bg-[#FAF7F2] ring-1 ring-[#D96538]"
-                          : "border-[#E8E0D4] bg-white hover:bg-[#FAF7F2]/60"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <Icon className={`w-4 h-4 ${isSelected ? "text-[#D96538]" : "text-[#9E9484]"}`} />
-                        <span className="text-[9px] font-mono font-bold uppercase px-1 rounded-[2px] bg-white border border-[#E8E0D4]">
-                          {p.badge}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-[#1C1917] block leading-tight">
-                          {p.name}
-                        </span>
-                        <span className="text-[10px] text-[#9E9484] block mt-0.5">
-                          {p.displayRole}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+              <div className="relative">
+                <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="name@example.org"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-3 py-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  required
+                />
               </div>
             </div>
 
-            {/* Credential Inputs */}
-            <div className="space-y-3 pt-1">
-              <div>
-                <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono">
-                  Institutional Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-3 py-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono">
-                  Cryptographic Password
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
-                  <input
-                    type="password"
-                    placeholder="Enter institutional password (e.g. password123)"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-3 py-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
-                    required
-                  />
-                </div>
+            <div>
+              <label
+                htmlFor="login-password"
+                className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1 font-mono"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <KeyRound className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9484]" />
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] pl-9 pr-9 py-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9484] hover:text-[#1C1917]"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
               </div>
             </div>
 
             {errorMsg && (
-              <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 text-xs rounded-[2px] flex items-center gap-2">
+              <div
+                role="alert"
+                className="p-2.5 bg-red-50 border border-red-200 text-red-600 text-xs rounded-[2px] flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
@@ -236,21 +171,21 @@ export default function LoginPage() {
               disabled={submitting}
               className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white py-2.5 px-4 rounded-[2px] text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
             >
-              <span>{submitting ? "Verifying E-Signature Authority..." : "Authorize Station Entry"}</span>
+              <span>{submitting ? "Signing in..." : "Sign in"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
 
-          <div className="border-t border-[#E8E0D4] pt-4 text-[10px] text-[#9E9484] flex items-center justify-between font-mono">
+          <div className="border-t border-[#E8E0D4] pt-4 text-[10px] text-[#9E9484] flex items-center justify-between gap-2 font-mono">
             <span>Protocol: AURA-2026-ONC</span>
-            <span>Cryptographic Session TTL: 8 Hours</span>
+            <span>You’ll stay signed in for up to 8 hours</span>
           </div>
         </div>
       </main>
 
-      {/* Institutional Compliance Notice */}
+      {/* Notice */}
       <footer className="border-t border-[#E8E0D4] bg-white p-4 text-center text-[10px] text-[#9E9484] font-mono">
-        Authorized personnel only. Access is continuously logged and verified against the 21 CFR Part 11 SHA-256 mutation ledger.
+        Restricted to authorized study staff. Contact your site administrator for account or password help.
       </footer>
     </div>
   );

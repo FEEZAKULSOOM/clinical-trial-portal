@@ -2,7 +2,7 @@ import AuditLog from "../models/AuditLog.js";
 
 // GET /api/audit-logs/export
 export const exportAuditLogsCSV = async (req, res) => {
-  console.log("[AURA-BACKEND] [AUDIT-EXPORT] Generating 21 CFR Part 11 CSV stream...");
+  console.log("[AURA-BACKEND] [AUDIT-EXPORT] Generating audit CSV...");
 
   try {
     const logs = await AuditLog.find().sort({ timestamp: -1 });
@@ -17,7 +17,7 @@ export const exportAuditLogsCSV = async (req, res) => {
       "Previous_Value",
       "New_Value",
       "Reason",
-      "SHA256_Digest",
+      "Digest",
     ];
 
     // Build CSV Content rows
@@ -35,15 +35,15 @@ export const exportAuditLogsCSV = async (req, res) => {
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-    const filename = `AURA_21CFR11_Audit_${Date.now()}.csv`;
+    const filename = `AURA_Audit_Trail_${Date.now()}.csv`;
 
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-    console.log(`[AURA-BACKEND] [AUDIT-EXPORT] Dispatched ${logs.length} audit records.`);
-    
+    console.log(`[AURA-BACKEND] [AUDIT-EXPORT] Sent ${logs.length} audit records.`);
+
     return res.status(200).send(csvContent);
   } catch (err) {
     console.error("[AURA-BACKEND] [AUDIT-EXPORT] Failed to generate CSV:", err.message);
-    return res.status(500).json({ success: false, message: "Failed to export audit ledger." });
+    return res.status(500).json({ success: false, message: "Could not export audit records." });
   }
 };

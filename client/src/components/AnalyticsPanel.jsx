@@ -1,13 +1,13 @@
 const CIRCUMFERENCE = 2 * Math.PI * 26; // ~163.36 for r = 26
 
-const clampPercent = (val, fallback = 0) => {
+const clampRatio = (val, max, fallback = 0) => {
   const num = Number(val);
   if (Number.isNaN(num)) return fallback;
-  return Math.max(0, Math.min(100, num));
+  return Math.max(0, Math.min(100, (num / max) * 100));
 };
 
 const getStrokeOffset = (percent) => {
-  const clamped = clampPercent(percent, 0);
+  const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
   return CIRCUMFERENCE - (clamped / 100) * CIRCUMFERENCE;
 };
 
@@ -24,15 +24,14 @@ export default function AnalyticsPanel({ candidates = [] }) {
     );
   }).length;
 
-  const enrolledCount = candidates.filter((c) =>
-    ["Active", "Enrolled"].includes(c.status)
-  ).length;
-
   const activeCount = candidates.filter((c) => c.status === "Active").length;
+  const pendingOrActiveCount = candidates.filter((c) =>
+    ["Active", "Pending"].includes(c.status)
+  ).length;
 
   const screenedPct = total > 0 ? "100.0" : "0.0";
   const eligiblePct = total > 0 ? ((eligibleCount / total) * 100).toFixed(1) : "0.0";
-  const enrolledPct = total > 0 ? ((enrolledCount / total) * 100).toFixed(1) : "0.0";
+  const reviewedPct = total > 0 ? ((pendingOrActiveCount / total) * 100).toFixed(1) : "0.0";
   const activePct = total > 0 ? ((activeCount / total) * 100).toFixed(1) : "0.0";
 
   const avgBiomarker = (key, fallbackVal) => {
@@ -41,57 +40,62 @@ export default function AnalyticsPanel({ candidates = [] }) {
       .filter((v) => !Number.isNaN(v));
     if (values.length === 0) return fallbackVal;
     const sum = values.reduce((acc, v) => acc + v, 0);
-    return Math.round(clampPercent(sum / values.length, fallbackVal));
+    return Number((sum / values.length).toFixed(1));
   };
 
-  const hba1cPct = avgBiomarker("hba1c", 78);
-  const glucosePct = avgBiomarker("glucose", 45);
-  const egfrPct = avgBiomarker("egfr", 62);
+  const hba1cAvg = avgBiomarker("hba1c", 72);
+  const glucoseAvg = avgBiomarker("glucose", 48);
+  const egfrAvg = avgBiomarker("egfr", 65);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full">
-      {/* Funnel */}
+      {/* Stage Breakdown */}
       <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
-            Recruitment Funnel
+            Candidate stages
           </h3>
-          <span className="text-[10px] font-mono text-[#9E9484]">
-            {total} subjects
+          <span className="text-[10px] font-mono text-[#786E5E] tabular-nums">
+            {total} {total === 1 ? "candidate" : "candidates"}
           </span>
         </div>
         <div className="flex items-center gap-1.5 h-20 sm:h-24">
-          <div className="flex-1 bg-[#D96538] text-white flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-full transition-transform hover:scale-[1.02]">
-            <span className="text-xs sm:text-sm font-bold font-mono">{screenedPct}%</span>
-            <span className="text-[9px] sm:text-[10px] opacity-80 mt-0.5">Screened</span>
+          <div className="flex-1 bg-[#D96538] text-white flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-full">
+            <span className="text-xs sm:text-sm font-bold font-mono tabular-nums">
+              {screenedPct}%
+            </span>
+            <span className="text-[9px] sm:text-[10px] opacity-90 mt-0.5">Screened</span>
           </div>
-          <div className="flex-1 bg-[#E48761] text-white flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-4/5 transition-transform hover:scale-[1.02]">
-            <span className="text-xs sm:text-sm font-bold font-mono">{eligiblePct}%</span>
-            <span className="text-[9px] sm:text-[10px] opacity-80 mt-0.5">Eligible</span>
+          <div className="flex-1 bg-[#E48761] text-white flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-4/5">
+            <span className="text-xs sm:text-sm font-bold font-mono tabular-nums">
+              {eligiblePct}%
+            </span>
+            <span className="text-[9px] sm:text-[10px] opacity-90 mt-0.5">Checklist met</span>
           </div>
-          <div className="flex-1 bg-[#D2A082] text-white flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-3/5 transition-transform hover:scale-[1.02]">
-            <span className="text-xs sm:text-sm font-bold font-mono">{enrolledPct}%</span>
-            <span className="text-[9px] sm:text-[10px] opacity-80 mt-0.5">Enrolled</span>
+          <div className="flex-1 bg-[#D2A082] text-[#1C1917] flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-3/5">
+            <span className="text-xs sm:text-sm font-bold font-mono tabular-nums">
+              {reviewedPct}%
+            </span>
+            <span className="text-[9px] sm:text-[10px] text-[#786E5E] mt-0.5">Pending/Active</span>
           </div>
-          <div className="flex-1 bg-[#E2C7B5] text-[#1C1917] flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-2/5 transition-transform hover:scale-[1.02]">
-            <span className="text-xs sm:text-sm font-bold font-mono">{activePct}%</span>
-            <span className="text-[9px] sm:text-[10px] text-[#9E9484] mt-0.5">Active</span>
+          <div className="flex-1 bg-[#E2C7B5] text-[#1C1917] flex flex-col items-center justify-center p-1 sm:p-2 rounded-[2px] h-2/5">
+            <span className="text-xs sm:text-sm font-bold font-mono tabular-nums">
+              {activePct}%
+            </span>
+            <span className="text-[9px] sm:text-[10px] text-[#786E5E] mt-0.5">Active</span>
           </div>
         </div>
       </div>
 
-      {/* Biomarker Progress Rings */}
+      {/* Mean Biomarker Readings */}
       <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
-            Biomarker Progress
+            Mean biomarkers
           </h3>
-          <span className="text-[10px] font-mono text-[#9E9484]">
-            Cohort mean
-          </span>
+          <span className="text-[10px] font-mono text-[#786E5E]">Loaded cohort mean</span>
         </div>
         <div className="flex items-center justify-around gap-2">
-          {/* Gauge 1 */}
           <div className="flex flex-col items-center gap-1.5">
             <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
@@ -103,19 +107,20 @@ export default function AnalyticsPanel({ candidates = [] }) {
                   stroke="#477955"
                   strokeWidth="4"
                   strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={getStrokeOffset(hba1cPct)}
+                  strokeDashoffset={getStrokeOffset(clampRatio(hba1cAvg, 100, 72))}
                   strokeLinecap="round"
                   fill="none"
                 />
               </svg>
-              <span className="absolute text-xs font-bold font-mono">{hba1cPct}%</span>
+              <span className="absolute text-xs font-bold font-mono tabular-nums">
+                {hba1cAvg}%
+              </span>
             </div>
-            <span className="text-[10px] font-medium text-[#9E9484] text-center leading-tight">
-              Hemoglobin HbA1c
+            <span className="text-[10px] font-medium text-[#786E5E] text-center leading-tight">
+              HbA1c (%)
             </span>
           </div>
 
-          {/* Gauge 2 */}
           <div className="flex flex-col items-center gap-1.5">
             <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
@@ -127,19 +132,20 @@ export default function AnalyticsPanel({ candidates = [] }) {
                   stroke="#D96538"
                   strokeWidth="4"
                   strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={getStrokeOffset(glucosePct)}
+                  strokeDashoffset={getStrokeOffset(clampRatio(glucoseAvg, 150, 48))}
                   strokeLinecap="round"
                   fill="none"
                 />
               </svg>
-              <span className="absolute text-xs font-bold font-mono">{glucosePct}%</span>
+              <span className="absolute text-xs font-bold font-mono tabular-nums">
+                {glucoseAvg}
+              </span>
             </div>
-            <span className="text-[10px] font-medium text-[#9E9484] text-center leading-tight">
-              Glucose Study
+            <span className="text-[10px] font-medium text-[#786E5E] text-center leading-tight">
+              Glucose (mg/dL)
             </span>
           </div>
 
-          {/* Gauge 3 */}
           <div className="flex flex-col items-center gap-1.5">
             <div className="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
@@ -148,18 +154,20 @@ export default function AnalyticsPanel({ candidates = [] }) {
                   cx="32"
                   cy="32"
                   r="26"
-                  stroke="#C58B39"
+                  stroke="#8A5A12"
                   strokeWidth="4"
                   strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={getStrokeOffset(egfrPct)}
+                  strokeDashoffset={getStrokeOffset(clampRatio(egfrAvg, 120, 65))}
                   strokeLinecap="round"
                   fill="none"
                 />
               </svg>
-              <span className="absolute text-xs font-bold font-mono">{egfrPct}%</span>
+              <span className="absolute text-xs font-bold font-mono tabular-nums">
+                {egfrAvg}
+              </span>
             </div>
-            <span className="text-[10px] font-medium text-[#9E9484] text-center leading-tight">
-              EGFR Target
+            <span className="text-[10px] font-medium text-[#786E5E] text-center leading-tight">
+              EGFR (score)
             </span>
           </div>
         </div>

@@ -7,35 +7,43 @@ export default function MetricCards({ candidates = [] }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
       <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-        <div className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider">
-          Total Screened
+        <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+          Total candidates
         </div>
-        <div className="text-2xl font-bold text-[#1C1917] mt-1 font-mono">{total}</div>
-        <span className="text-[10px] text-[#477955] font-medium">All Cohorts Active</span>
+        <div className="text-2xl font-bold text-[#1C1917] mt-1 font-mono tabular-nums">
+          {total}
+        </div>
+        <span className="text-[10px] text-[#786E5E]">All loaded records</span>
       </div>
 
       <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-        <div className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider">
-          Active Enrolled
+        <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+          Active
         </div>
-        <div className="text-2xl font-bold text-[#477955] mt-1 font-mono">{activeCount}</div>
-        <span className="text-[10px] text-[#9E9484]">Phase II Target</span>
+        <div className="text-2xl font-bold text-[#477955] mt-1 font-mono tabular-nums">
+          {activeCount}
+        </div>
+        <span className="text-[10px] text-[#786E5E]">Active on study</span>
       </div>
 
       <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-        <div className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider">
-          Under Review
+        <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+          Pending
         </div>
-        <div className="text-2xl font-bold text-[#C58B39] mt-1 font-mono">{pendingCount}</div>
-        <span className="text-[10px] text-[#C58B39]">Pending Protocol Gate</span>
+        <div className="text-2xl font-bold text-[#8A5A12] mt-1 font-mono tabular-nums">
+          {pendingCount}
+        </div>
+        <span className="text-[10px] text-[#786E5E]">Awaiting review</span>
       </div>
 
       <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-        <div className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider">
-          Intake Screening
+        <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+          Screening
         </div>
-        <div className="text-2xl font-bold text-[#D96538] mt-1 font-mono">{screeningCount}</div>
-        <span className="text-[10px] text-[#9E9484]">Awaiting Evaluation</span>
+        <div className="text-2xl font-bold text-[#D96538] mt-1 font-mono tabular-nums">
+          {screeningCount}
+        </div>
+        <span className="text-[10px] text-[#786E5E]">In screening queue</span>
       </div>
     </div>
   );

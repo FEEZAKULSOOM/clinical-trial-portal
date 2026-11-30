@@ -40,7 +40,7 @@ export const getCandidateById = async (req, res) => {
   try {
     const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      return res.status(404).json({ success: false, message: "Candidate dossier not found" });
+      return res.status(404).json({ success: false, message: "Candidate record not found." });
     }
     res.status(200).json({ success: true, data: candidate });
   } catch (error) {
@@ -58,18 +58,18 @@ export const updateCandidateStatus = async (req, res) => {
     if (!reason || !reason.trim()) {
       return res.status(400).json({
         success: false,
-        message: "21 CFR Part 11 violation: Mandatory justification reason required.",
+        message: "Enter a reason for this status change.",
       });
     }
 
     const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      return res.status(404).json({ success: false, message: "Candidate not found" });
+      return res.status(404).json({ success: false, message: "Candidate record not found." });
     }
 
     const previousStatus = candidate.status;
     const resolvedOperator = req.user?.name || operator || "Dr. Aditya Raj";
-    const resolvedRole = req.user?.role || operatorRole || "Principal Investigator";
+    const resolvedRole = req.user?.role || operatorRole || "INVESTIGATOR";
     const trimmedReason = reason.trim();
 
     candidate.status = status;
@@ -89,15 +89,15 @@ export const updateCandidateStatus = async (req, res) => {
     if (status === "Active") {
       await Alert.create({
         type: "AUDIT",
-        title: "Subject Enrolled in Phase II",
-        detail: `${candidate.patientId} granted protocol clearance by ${resolvedOperator}.`,
+        title: "Candidate marked Active",
+        detail: `${candidate.patientId} set to Active by ${resolvedOperator}.`,
         patientId: candidate.patientId,
       });
     } else if (status === "Pending") {
       await Alert.create({
         type: "ALERT",
-        title: "Subject Placed on Hold",
-        detail: `${candidate.patientId} placed on hold pending secondary safety review.`,
+        title: "Candidate placed on hold",
+        detail: `${candidate.patientId} set to Pending review by ${resolvedOperator}.`,
         patientId: candidate.patientId,
       });
     }
@@ -121,18 +121,18 @@ export const toggleChecklistCriteria = async (req, res) => {
     ];
 
     if (!allowedKeys.includes(key)) {
-      return res.status(400).json({ success: false, message: "Invalid checklist criterion key." });
+      return res.status(400).json({ success: false, message: "Invalid eligibility checklist item." });
     }
 
     const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      return res.status(404).json({ success: false, message: "Candidate not found" });
+      return res.status(404).json({ success: false, message: "Candidate record not found." });
     }
 
     const prevVal = Boolean(candidate.inclusionChecklist?.[key]);
     const nextVal = typeof value === "boolean" ? value : !prevVal;
     const resolvedOperator = req.user?.name || operator || "Dr. Aditya Raj";
-    const resolvedRole = req.user?.role || operatorRole || "Clinical Research Coordinator";
+    const resolvedRole = req.user?.role || operatorRole || "INVESTIGATOR";
 
     candidate.inclusionChecklist[key] = nextVal;
     candidate.lastUpdated = "Just now";
@@ -145,7 +145,7 @@ export const toggleChecklistCriteria = async (req, res) => {
       targetId: candidate.patientId,
       previousValue: `${key}:${prevVal}`,
       newValue: `${key}:${nextVal}`,
-      reason: "Clinical checklist verification",
+      reason: "Eligibility checklist updated",
     });
 
     res.status(200).json({ success: true, data: candidate });
@@ -156,7 +156,7 @@ export const toggleChecklistCriteria = async (req, res) => {
 
 // POST /api/candidates/screen
 export const screenAndRegister = async (req, res) => {
-  console.log("[AURA-SERVER] [INTAKE] Received pre-qualification submission:", req.body?.name);
+  console.log("[AURA-SERVER] [INTAKE] Received screening submission:", req.body?.name);
 
   try {
     const { name, age, gender, indication, biomarkers, checklist, cohort } = req.body;
@@ -166,7 +166,7 @@ export const screenAndRegister = async (req, res) => {
     if (config?.siteFrozen) {
       return res.status(403).json({
         success: false,
-        message: "Site-wide recruitment freeze is active. New candidate intake is locked.",
+        message: "Site intake is currently paused. New screening entries cannot be submitted.",
       });
     }
 
@@ -180,7 +180,7 @@ export const screenAndRegister = async (req, res) => {
       if (matchedCohort.status !== "Recruiting") {
         return res.status(403).json({
           success: false,
-          message: `${matchedCohort.name} is currently ${matchedCohort.status}. Intake is locked.`,
+          message: `${matchedCohort.name} is currently closed to new entries.`,
         });
       }
 
@@ -193,7 +193,7 @@ export const screenAndRegister = async (req, res) => {
       if (typeof matchedCohort.quota === "number" && activeEnrolledCount >= matchedCohort.quota) {
         return res.status(409).json({
           success: false,
-          message: `${cohortKey} has reached its enrollment quota (${matchedCohort.quota}).`,
+          message: `${cohortKey} has reached its capacity (${matchedCohort.quota}).`,
         });
       }
     }
@@ -244,27 +244,27 @@ export const screenAndRegister = async (req, res) => {
     if (glucoseVal > 130 || egfrVal < 40) {
       await Alert.create({
         type: "SAFETY",
-        title: "Biomarker Anomaly Triggered",
-        detail: `Subject ${generatedId} logged abnormal readings (Glucose: ${glucoseVal} mg/dL, EGFR: ${egfrVal}).`,
+        title: "Biomarker reading flagged",
+        detail: `${generatedId} logged Glucose: ${glucoseVal} mg/dL, EGFR: ${egfrVal}.`,
         patientId: generatedId,
       });
     } else {
       await Alert.create({
         type: "ALERT",
-        title: "New Pre-Screening Registered",
-        detail: `Subject ${generatedId} completed intake criteria for ${newCandidate.cohort}.`,
+        title: "New screening submission",
+        detail: `${generatedId} submitted for ${newCandidate.cohort}.`,
         patientId: generatedId,
       });
     }
 
     await logAuditEvent({
-      operator: "SYSTEM_PRESCREENER",
-      operatorRole: "Automated Screening Engine",
+      operator: "SCREENER",
+      operatorRole: "Screening Form",
       action: "PATIENT_INTAKE",
       targetId: generatedId,
       previousValue: "N/A",
       newValue: "Screening",
-      reason: `Patient self-qualification registered for ${newCandidate.indication}`,
+      reason: `Screening submitted for ${newCandidate.indication}`,
     });
 
     return res.status(201).json({ success: true, data: newCandidate });
@@ -284,18 +284,18 @@ export const reassignCohort = async (req, res) => {
     if (!reason || !reason.trim()) {
       return res.status(400).json({
         success: false,
-        message: "21 CFR Part 11 violation: Mandatory regulatory reason required.",
+        message: "Enter a reason for moving this candidate to another cohort.",
       });
     }
 
     const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      return res.status(404).json({ success: false, message: "Candidate not found." });
+      return res.status(404).json({ success: false, message: "Candidate record not found." });
     }
 
     const previousCohort = candidate.cohort;
     const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
-    const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
+    const resolvedRole = req.user?.role || operatorRole || "ADMIN";
     const trimmedReason = reason.trim();
 
     candidate.cohort = newCohort;
@@ -327,8 +327,8 @@ export const reassignCohort = async (req, res) => {
 
     await Alert.create({
       type: "AUDIT",
-      title: "Subject Cohort Reassigned",
-      detail: `Subject ${candidate.patientId} reassigned from ${previousCohort} to ${newCohort}. Reason: ${trimmedReason}`,
+      title: "Candidate cohort updated",
+      detail: `${candidate.patientId} moved from ${previousCohort} to ${newCohort}. Reason: ${trimmedReason}`,
       patientId: candidate.patientId,
     });
 
@@ -346,18 +346,18 @@ export const archiveCandidate = async (req, res) => {
     if (!reason || !reason.trim()) {
       return res.status(400).json({
         success: false,
-        message: "21 CFR Part 11 violation: An archival justification reason is strictly mandatory.",
+        message: "Enter a reason for archiving this candidate.",
       });
     }
 
     const candidate = await findCandidateByParam(req.params.id);
     if (!candidate) {
-      return res.status(404).json({ success: false, message: "Candidate not found." });
+      return res.status(404).json({ success: false, message: "Candidate record not found." });
     }
 
     const previousStatus = candidate.status;
     const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
-    const resolvedRole = req.user?.role || operatorRole || "Site Administrator";
+    const resolvedRole = req.user?.role || operatorRole || "ADMIN";
     const trimmedReason = reason.trim();
 
     candidate.status = "Archived";
@@ -389,12 +389,12 @@ export const archiveCandidate = async (req, res) => {
 
     await Alert.create({
       type: "SAFETY",
-      title: "Subject Archived / Withdrawn",
-      detail: `${candidate.patientId} archived from active protocol arms. Reason: ${trimmedReason}`,
+      title: "Candidate archived",
+      detail: `${candidate.patientId} archived. Reason: ${trimmedReason}`,
       patientId: candidate.patientId,
     });
 
-    res.status(200).json({ success: true, message: "Subject archived under regulatory log.", data: candidate });
+    res.status(200).json({ success: true, message: "Candidate archived.", data: candidate });
   } catch (err) {
     console.error("[AURA-SERVER] [ARCHIVE-ERR]", err.message);
     res.status(500).json({ success: false, message: err.message });
