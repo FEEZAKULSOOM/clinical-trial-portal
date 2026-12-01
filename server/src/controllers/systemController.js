@@ -51,8 +51,6 @@ export const updateSiteConfig = async (req, res) => {
       enforce21CFR11,
       alertThreshold,
       siteFrozen,
-      operator,
-      operatorRole,
       reason,
     } = req.body;
 
@@ -71,15 +69,14 @@ export const updateSiteConfig = async (req, res) => {
 
     await config.save();
 
-    // Audit entry for site intake pause/resume changes
     if (siteFrozen !== undefined && Boolean(siteFrozen) !== previousFrozen) {
       const actionName = config.siteFrozen
         ? "SITE_RECRUITMENT_FREEZE"
         : "SITE_RECRUITMENT_UNFREEZE";
       const previousValue = previousFrozen ? "PAUSED" : "OPEN";
       const newValue = config.siteFrozen ? "PAUSED" : "OPEN";
-      const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
-      const resolvedRole = req.user?.role || operatorRole || "ADMIN";
+      const resolvedOperator = "Site Administrator";
+      const resolvedRole = req.user?.role || "ADMIN";
       const resolvedReason =
         reason?.trim() ||
         (config.siteFrozen ? "Site intake paused" : "Site intake reopened");
@@ -112,7 +109,7 @@ export const updateSiteConfig = async (req, res) => {
 // PATCH /api/config/cohort-status - Pause/reopen cohort intake or adjust capacity
 export const updateCohortStatus = async (req, res) => {
   try {
-    const { cohortId, status, quota, operator, operatorRole, reason } = req.body;
+    const { cohortId, status, quota, reason } = req.body;
     let config = await SiteConfig.findOne();
 
     if (!config) {
@@ -138,8 +135,8 @@ export const updateCohortStatus = async (req, res) => {
     await config.save();
 
     const nextState = `Status: ${target.status}, Capacity: ${target.quota}`;
-    const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
-    const resolvedRole = req.user?.role || operatorRole || "ADMIN";
+    const resolvedOperator = "Site Administrator";
+    const resolvedRole = req.user?.role || "ADMIN";
     const resolvedReason = reason?.trim() || "Cohort settings updated";
     const timestamp = new Date();
     const actionName = target.status?.includes("Locked")

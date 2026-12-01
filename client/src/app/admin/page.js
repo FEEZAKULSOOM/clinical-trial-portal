@@ -35,16 +35,14 @@ export default function AdminPortalPage() {
   const [bannerError, setBannerError] = useState("");
   const [bannerSuccess, setBannerSuccess] = useState("");
 
-  // Pre-change Confirmation Modal State for Site Freeze & Capacity Changes
   const [pendingConfigChange, setPendingConfigChange] = useState(null);
   const [configReason, setConfigReason] = useState("");
   const [configError, setConfigError] = useState("");
   const [submittingConfig, setSubmittingConfig] = useState(false);
 
-  // Candidate Mutation Modal States
   const [selectedCandidate, setSelectedCandidate] = useState(null);
-  const [modalMode, setModalMode] = useState(null); // 'reassign' | 'archive' | null
-  const [targetCohort, setTargetCohort] = useState("Cohort B-1");
+  const [modalMode, setModalMode] = useState(null);
+  const [targetCohort, setTargetCohort] = useState("Cohort B-1: Solid Tumors (50mg)");
   const [auditReason, setAuditReason] = useState("");
   const [submittingAudit, setSubmittingAudit] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -54,14 +52,14 @@ export default function AdminPortalPage() {
   const [cohorts, setCohorts] = useState([
     {
       id: "cohort-b1",
-      name: "Cohort B-1: Low Dose (50mg)",
+      name: "Cohort B-1: Solid Tumors (50mg)",
       indication: "Solid Tumors",
       quota: 40,
       status: "Recruiting",
     },
     {
       id: "cohort-b2",
-      name: "Cohort B-2: Escalation (100mg)",
+      name: "Cohort B-2: Metastatic Melanoma (100mg)",
       indication: "Metastatic Melanoma",
       quota: 35,
       status: "Recruiting",
@@ -78,25 +76,25 @@ export default function AdminPortalPage() {
   const [teamMembers] = useState([
     {
       id: "USR-01",
-      name: "Dr. Aditya Raj",
+      name: "Principal Investigator",
       role: "Principal Investigator",
       email: "investigator@aura.com",
       canApprove: true,
-      canExportAudit: true,
+      canExportAudit: false,
       status: "Active",
     },
     {
       id: "USR-02",
-      name: "Nilesh Sahu",
+      name: "Site Administrator",
       role: "Site Administrator",
       email: "administrator@aura.com",
       canApprove: false,
-      canExportAudit: true,
+      canExportAudit: false,
       status: "Active",
     },
     {
       id: "USR-03",
-      name: "Gaurav",
+      name: "Compliance Officer",
       role: "Compliance Officer",
       email: "auditor@aura.com",
       canApprove: false,
@@ -108,6 +106,13 @@ export default function AdminPortalPage() {
   useEffect(() => {
     document.title = "Cohorts · AURA";
   }, []);
+
+  const matchesCohort = (candidateCohort, cohortObj) => {
+    if (!candidateCohort) return false;
+    const prefix = cohortObj.name.split(":")[0].trim().toLowerCase();
+    const c = candidateCohort.trim().toLowerCase();
+    return c === cohortObj.name.toLowerCase() || c === prefix || c.startsWith(`${prefix}:`);
+  };
 
   const loadAdminTelemetry = async () => {
     setLoading(true);
@@ -133,7 +138,7 @@ export default function AdminPortalPage() {
       if (err.status === 401) {
         setActiveRole(null);
       } else if (err.status === 403) {
-        setBannerError("Administrator access is required to view or change cohort settings.");
+        setBannerError("Site Administrator access is required to view or change cohort settings.");
       } else {
         setBannerError(err.message || "Unable to load cohort data.");
       }
@@ -169,21 +174,20 @@ export default function AdminPortalPage() {
     const newQuota = Math.max(10, prevQuota + delta);
     if (newQuota === prevQuota) return;
 
-    const cohortKey = currentCohort.name.split(":")[0].trim();
     const enrolled = candidates.filter(
-      (c) => c.cohort === cohortKey && c.status !== "Archived"
+      (c) => matchesCohort(c.cohort, currentCohort) && c.status === "Active"
     ).length;
 
     setConfigError("");
     setConfigReason(
-      `Adjusting ${cohortKey} capacity from ${prevQuota} to ${newQuota}.`
+      `Adjusting ${currentCohort.name} capacity from ${prevQuota} to ${newQuota}.`
     );
     setPendingConfigChange({
       kind: "QUOTA",
       scope: `${currentCohort.name} (${currentCohort.indication})`,
       beforeLabel: `Capacity: ${prevQuota}`,
       afterLabel: `Capacity: ${newQuota}`,
-      impact: `${enrolled} active/non-archived candidates are currently in ${cohortKey}. ${
+      impact: `${enrolled} active candidates are currently enrolled in this cohort. ${
         newQuota - enrolled >= 0
           ? `${newQuota - enrolled} spots remaining after change.`
           : `${enrolled - newQuota} over the new capacity target.`
@@ -198,16 +202,15 @@ export default function AdminPortalPage() {
     if (!currentCohort) return;
     const nextStatus =
       currentCohort.status === "Recruiting" ? "Locked (Capacity)" : "Recruiting";
-    const cohortKey = currentCohort.name.split(":")[0].trim();
     const enrolled = candidates.filter(
-      (c) => c.cohort === cohortKey && c.status !== "Archived"
+      (c) => matchesCohort(c.cohort, currentCohort) && c.status === "Active"
     ).length;
 
     setConfigError("");
     setConfigReason(
       nextStatus === "Recruiting"
-        ? `Reopening intake for ${cohortKey}.`
-        : `Pausing intake for ${cohortKey}.`
+        ? `Reopening intake for ${currentCohort.name}.`
+        : `Pausing intake for ${currentCohort.name}.`
     );
     setPendingConfigChange({
       kind: "COHORT_STATUS",
@@ -216,8 +219,8 @@ export default function AdminPortalPage() {
       afterLabel: `Status: ${nextStatus}`,
       impact:
         nextStatus === "Recruiting"
-          ? `New screening entries for ${cohortKey} will be accepted (${enrolled} currently in cohort).`
-          : `New screening entries for ${cohortKey} will be paused (${enrolled} currently in cohort unaffected).`,
+          ? `New screening entries for ${currentCohort.name} will be accepted (${enrolled} active).`
+          : `New screening entries for ${currentCohort.name} will be paused (${enrolled} active unaffected).`,
       cohortId,
       nextStatus,
     });
@@ -242,7 +245,7 @@ export default function AdminPortalPage() {
           method: "PUT",
           body: JSON.stringify({
             siteFrozen: pendingConfigChange.nextFrozen,
-            operator: activeRole?.name,
+            operator: "Site Administrator",
             operatorRole: activeRole?.role,
             reason: configReason.trim(),
           }),
@@ -259,7 +262,7 @@ export default function AdminPortalPage() {
           body: JSON.stringify({
             cohortId: pendingConfigChange.cohortId,
             quota: pendingConfigChange.newQuota,
-            operator: activeRole?.name,
+            operator: "Site Administrator",
             operatorRole: activeRole?.role,
             reason: configReason.trim(),
           }),
@@ -282,7 +285,7 @@ export default function AdminPortalPage() {
           body: JSON.stringify({
             cohortId: pendingConfigChange.cohortId,
             status: pendingConfigChange.nextStatus,
-            operator: activeRole?.name,
+            operator: "Site Administrator",
             operatorRole: activeRole?.role,
             reason: configReason.trim(),
           }),
@@ -309,7 +312,7 @@ export default function AdminPortalPage() {
           "This setting was updated by another change. Refresh the list and review before saving."
         );
       } else if (err.status === 403) {
-        setConfigError("Administrator access is required to save this change.");
+        setConfigError("Site Administrator access is required to save this change.");
       } else {
         setConfigError(err.message || "Could not save this change.");
       }
@@ -326,18 +329,24 @@ export default function AdminPortalPage() {
         const meRes = await auraFetch("/auth/me");
         if (meRes?.success && meRes?.user) {
           const normalizedRole = String(meRes.user.role || "").toUpperCase();
+          const roleLabel =
+            normalizedRole === "ADMIN"
+              ? "Site Administrator"
+              : normalizedRole === "INVESTIGATOR"
+              ? "Principal Investigator"
+              : "Compliance Officer";
           const verifiedSession = {
             id: meRes.user.id || meRes.user._id,
-            name: meRes.user.name,
+            name: roleLabel,
             email: meRes.user.email,
             role: meRes.user.role,
-            title: meRes.user.title,
+            title: roleLabel,
             badge:
               normalizedRole === "ADMIN"
                 ? "Admin"
                 : normalizedRole === "INVESTIGATOR"
-                ? "Doctor"
-                : "Auditor",
+                ? "Investigator"
+                : "Compliance Officer",
             isAdmin: normalizedRole === "ADMIN",
             siteId: meRes.user.siteId || "US-MA-001",
           };
@@ -359,7 +368,7 @@ export default function AdminPortalPage() {
 
   const openReassignModal = (candidate) => {
     setSelectedCandidate(candidate);
-    setTargetCohort(candidate.cohort === "Cohort B-1" ? "Cohort B-2" : "Cohort B-1");
+    setTargetCohort("Cohort B-1: Solid Tumors (50mg)");
     setAuditReason("Reassigned per protocol cohort review.");
     setActionError("");
     setModalMode("reassign");
@@ -390,7 +399,7 @@ export default function AdminPortalPage() {
           method: "PATCH",
           body: JSON.stringify({
             newCohort: targetCohort,
-            operator: activeRole?.name,
+            operator: "Site Administrator",
             operatorRole: activeRole?.role,
             reason: auditReason.trim(),
           }),
@@ -402,7 +411,7 @@ export default function AdminPortalPage() {
         await auraFetch(`/candidates/${encodedId}/archive`, {
           method: "POST",
           body: JSON.stringify({
-            operator: activeRole?.name,
+            operator: "Site Administrator",
             operatorRole: activeRole?.role,
             reason: auditReason.trim(),
           }),
@@ -420,8 +429,8 @@ export default function AdminPortalPage() {
         setActionError(
           "This candidate record changed recently. Refresh the list and check current status before saving."
         );
-      } else if (err.status === 403) {
-        setActionError("Administrator access is required to save this change.");
+      } else if (err.status === 403 || err.status === 400) {
+        setActionError(err.message || "Unable to complete cohort assignment.");
       } else {
         setActionError(err.message || "Could not save this change.");
       }
@@ -438,6 +447,13 @@ export default function AdminPortalPage() {
       roleStr.includes("ADMIN") ||
       roleStr.includes("SITE ADMINISTRATOR"));
 
+  const her2PositiveCount = candidates.filter(
+    (c) => c.biomarkers?.her2Status === "Positive"
+  ).length;
+  const egfrMutatedCount = candidates.filter(
+    (c) => c.biomarkers?.egfrMutation === "Yes"
+  ).length;
+
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col font-sans">
       <Header activeRole={activeRole} setActiveRole={setActiveRole} />
@@ -449,12 +465,12 @@ export default function AdminPortalPage() {
               <ShieldBan className="w-6 h-6" />
             </div>
             <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
-              Sign in as an administrator to manage cohorts
+              Sign in as Site Administrator to manage cohorts
             </h1>
             <p className="text-xs text-[#786E5E] leading-relaxed">
               {activeRole?.name
-                ? `Signed in as ${activeRole.name} (${activeRole.role || "Staff"}). This workspace requires the Admin role.`
-                : "Sign in with an administrator account to adjust cohort capacity, pause intake, or update candidate cohort assignments."}
+                ? `Signed in as ${activeRole.name}. This workspace requires the Site Administrator role.`
+                : "Sign in with a Site Administrator account to adjust cohort capacity, pause intake, or update candidate cohort assignments."}
             </p>
             <div className="space-y-2">
               <Link
@@ -498,7 +514,6 @@ export default function AdminPortalPage() {
             </div>
           )}
 
-          {/* Top Banner */}
           <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -554,7 +569,6 @@ export default function AdminPortalPage() {
             </div>
           </div>
 
-          {/* Metric KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4]">
               <div className="flex items-center justify-between text-[#9E9484] text-[11px] font-semibold uppercase tracking-wider">
@@ -579,13 +593,13 @@ export default function AdminPortalPage() {
 
             <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4]">
               <div className="flex items-center justify-between text-[#9E9484] text-[11px] font-semibold uppercase tracking-wider">
-                <span>Active</span>
+                <span>Active Enrolled</span>
                 <Users className="w-4 h-4 text-[#477955]" />
               </div>
               <div className="text-2xl font-bold font-mono text-[#477955] mt-2 tabular-nums">
                 {candidates.filter((c) => c.status === "Active").length}
               </div>
-              <span className="text-[11px] text-[#9E9484] block mt-1">Active candidates</span>
+              <span className="text-[11px] text-[#9E9484] block mt-1">Status: Active</span>
             </div>
 
             <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4]">
@@ -601,20 +615,21 @@ export default function AdminPortalPage() {
 
             <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4]">
               <div className="flex items-center justify-between text-[#9E9484] text-[11px] font-semibold uppercase tracking-wider">
-                <span>Pending / Archived</span>
+                <span>Biomarker Counts</span>
                 <ShieldAlert className="w-4 h-4 text-[#C58B39]" />
               </div>
-              <div className="text-2xl font-bold font-mono text-[#C58B39] mt-2 tabular-nums">
-                {
+              <div className="text-sm font-bold font-mono text-[#1C1917] mt-2 tabular-nums">
+                HER2+: {her2PositiveCount}, EGFR mutated: {egfrMutatedCount}
+              </div>
+              <span className="text-[11px] text-[#786E5E] block mt-1">
+                Pending/Archived: {
                   candidates.filter((c) => c.status === "Pending" || c.status === "Archived")
                     .length
                 }
-              </div>
-              <span className="text-[11px] text-[#786E5E] block mt-1">On hold or archived</span>
+              </span>
             </div>
           </div>
 
-          {/* Tab Navigation */}
           <div className="border-b border-[#E8E0D4] flex items-center gap-4 sm:gap-6 text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap">
             <button
               type="button"
@@ -654,14 +669,12 @@ export default function AdminPortalPage() {
             </button>
           </div>
 
-          {/* Tab 1: Cohorts View */}
           {activeTab === "cohorts" && (
             <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {cohorts.map((cohort) => {
-                  const cohortKey = cohort.name.split(":")[0].trim();
                   const enrolled = candidates.filter(
-                    (c) => c.cohort === cohortKey && c.status !== "Archived"
+                    (c) => matchesCohort(c.cohort, cohort) && c.status === "Active"
                   ).length;
                   const remaining = Math.max(0, cohort.quota - enrolled);
                   const percentage = Math.min(100, Math.round((enrolled / cohort.quota) * 100));
@@ -690,7 +703,7 @@ export default function AdminPortalPage() {
 
                         <div className="mt-4">
                           <div className="flex justify-between text-[11px] font-mono text-[#9E9484] mb-1.5 tabular-nums">
-                            <span>Enrolled / Capacity</span>
+                            <span>Enrolled (Active) / Capacity</span>
                             <span>
                               {enrolled} / {cohort.quota} ({remaining} left)
                             </span>
@@ -740,7 +753,6 @@ export default function AdminPortalPage() {
             </div>
           )}
 
-          {/* Tab 2: Staff Access View */}
           {activeTab === "team" && (
             <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
               <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]">
@@ -748,9 +760,9 @@ export default function AdminPortalPage() {
                   <thead>
                     <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#9E9484] uppercase tracking-wider font-mono text-[10px]">
                       <th className="py-2.5 px-3 font-semibold">ID</th>
-                      <th className="py-2.5 px-3 font-semibold">Name &amp; Role</th>
+                      <th className="py-2.5 px-3 font-semibold">Role</th>
                       <th className="py-2.5 px-3 font-semibold">Email</th>
-                      <th className="py-2.5 px-3 font-semibold">Status Updates</th>
+                      <th className="py-2.5 px-3 font-semibold">Can update status</th>
                       <th className="py-2.5 px-3 font-semibold">Audit Export</th>
                       <th className="py-2.5 px-3 font-semibold">Account</th>
                     </tr>
@@ -760,16 +772,14 @@ export default function AdminPortalPage() {
                       <tr key={member.id} className="hover:bg-[#FAF7F2]/60">
                         <td className="py-3 px-3 text-[#9E9484]">{member.id}</td>
                         <td className="py-3 px-3 font-semibold font-sans text-[#1C1917]">
-                          {member.name}
+                          {member.role}
                         </td>
                         <td className="py-3 px-3 text-[#9E9484]">{member.email}</td>
                         <td className="py-3 px-3 font-sans">
                           {member.canApprove ? (
-                            <span className="text-[#477955] flex items-center gap-1 font-semibold text-[11px]">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Investigator
-                            </span>
+                            <span className="text-[#477955] font-semibold text-[11px]">Yes</span>
                           ) : (
-                            <span className="text-[#9E9484] text-[11px]">Not assigned</span>
+                            <span className="text-[#9E9484] text-[11px]">No</span>
                           )}
                         </td>
                         <td className="py-3 px-3 font-sans">
@@ -788,17 +798,16 @@ export default function AdminPortalPage() {
             </div>
           )}
 
-          {/* Tab 3: Candidates Ledger */}
           {activeTab === "candidates" && (
             <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
               <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]">
-                <table className="w-full min-w-[780px] text-left border-collapse text-xs">
+                <table className="w-full min-w-[820px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#9E9484] uppercase tracking-wider font-mono text-[10px]">
                       <th className="py-2.5 px-3 font-semibold">Subject ID</th>
-                      <th className="py-2.5 px-3 font-semibold">Candidate</th>
+                      <th className="py-2.5 px-3 font-semibold">Candidate &amp; Diagnosis</th>
                       <th className="py-2.5 px-3 font-semibold">Cohort</th>
-                      <th className="py-2.5 px-3 font-semibold">Biomarkers</th>
+                      <th className="py-2.5 px-3 font-semibold">Oncology Biomarkers</th>
                       <th className="py-2.5 px-3 font-semibold">Status</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
                     </tr>
@@ -810,14 +819,17 @@ export default function AdminPortalPage() {
                         <td className="py-3 px-3 font-semibold font-sans text-[#1C1917]">
                           {c.name}
                           <span className="block text-[10px] text-[#9E9484] font-mono">
-                            {c.age} y/o · {c.gender}
+                            {c.indication}
                           </span>
                         </td>
-                        <td className="py-3 px-3 font-sans text-[#9E9484]">
-                          {c.cohort || "Cohort B-1"}
+                        <td className="py-3 px-3 font-sans text-[#786E5E]">
+                          {c.cohort || "Cohort B-1: Solid Tumors (50mg)"}
                         </td>
                         <td className="py-3 px-3 text-[#1C1917] tabular-nums">
-                          {c.biomarkers?.hba1c}% · {c.biomarkers?.egfr}
+                          HER2: {c.biomarkers?.her2Status ?? "—"} · EGFR:{" "}
+                          {c.biomarkers?.egfrMutation ?? "—"} · PD-L1:{" "}
+                          {c.biomarkers?.pdl1Percent ?? "—"}% · ECOG:{" "}
+                          {c.biomarkers?.ecogStatus ?? "—"} · {c.biomarkers?.cancerStage ?? "—"}
                         </td>
                         <td className="py-3 px-3 font-sans">
                           <span
@@ -839,7 +851,6 @@ export default function AdminPortalPage() {
                                 type="button"
                                 onClick={() => openReassignModal(c)}
                                 className="text-[11px] font-semibold text-[#1C1917] hover:text-[#D96538] border border-[#E8E0D4] px-2 py-1 rounded-[2px] hover:bg-white flex items-center gap-1 transition-colors"
-                                title="Move candidate to another cohort"
                               >
                                 <ArrowRightLeft className="w-3 h-3" />
                                 Move cohort
@@ -848,7 +859,6 @@ export default function AdminPortalPage() {
                                 type="button"
                                 onClick={() => openArchiveModal(c)}
                                 className="text-[11px] font-semibold text-red-600 hover:text-red-800 border border-red-200 px-2 py-1 rounded-[2px] hover:bg-red-50 flex items-center gap-1 transition-colors"
-                                title="Archive candidate record"
                               >
                                 <Archive className="w-3 h-3" />
                                 Archive
@@ -868,7 +878,6 @@ export default function AdminPortalPage() {
             </div>
           )}
 
-          {/* Pre-Change Confirmation Modal for Site Freeze, Cohort Status & Capacity */}
           {pendingConfigChange && (
             <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50">
               <div className="bg-white border border-[#E8E0D4] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
@@ -903,8 +912,7 @@ export default function AdminPortalPage() {
                     <strong>Effect:</strong> {pendingConfigChange.impact}
                   </div>
                   <div className="pt-1 border-t border-[#E8E0D4]/70 text-[11px]">
-                    Signer: <strong className="text-[#1C1917]">{activeRole?.name}</strong> (
-                    {activeRole?.role}) · Meaning: Governance setting change · Time:{" "}
+                    Role: <strong className="text-[#1C1917]">Site Administrator</strong> · Time:{" "}
                     {new Date().toLocaleString()}
                   </div>
                 </div>
@@ -954,7 +962,6 @@ export default function AdminPortalPage() {
             </div>
           )}
 
-          {/* Modal for Candidate Cohort Move or Archive */}
           {modalMode && selectedCandidate && (
             <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50">
               <div className="bg-white border border-[#E8E0D4] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
@@ -978,8 +985,9 @@ export default function AdminPortalPage() {
 
                 <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] text-xs space-y-1 font-mono">
                   <div>
-                    Subject ID: <strong className="text-[#1C1917]">{selectedCandidate.patientId}</strong>{" "}
-                    ({selectedCandidate.name})
+                    Subject ID:{" "}
+                    <strong className="text-[#1C1917]">{selectedCandidate.patientId}</strong> (
+                    {selectedCandidate.name})
                   </div>
                   <div>
                     Before → After:{" "}
@@ -990,10 +998,8 @@ export default function AdminPortalPage() {
                     </span>
                   </div>
                   <div>
-                    Signer: <span className="text-[#1C1917]">{activeRole?.name}</span> (
-                    {activeRole?.role}) · Meaning:{" "}
-                    {modalMode === "reassign" ? "Cohort assignment update" : "Candidate archival"} ·
-                    Time: {new Date().toLocaleString()}
+                    Role: <span className="text-[#1C1917]">Site Administrator</span> · Time:{" "}
+                    {new Date().toLocaleString()}
                   </div>
                 </div>
 
@@ -1008,12 +1014,14 @@ export default function AdminPortalPage() {
                         onChange={(e) => setTargetCohort(e.target.value)}
                         className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
                       >
-                        <option value="Cohort B-1">Cohort B-1: Low Dose 50mg (Solid Tumors)</option>
-                        <option value="Cohort B-2">
-                          Cohort B-2: Escalation 100mg (Metastatic Melanoma)
+                        <option value="Cohort B-1: Solid Tumors (50mg)">
+                          Cohort B-1: Solid Tumors (50mg)
                         </option>
-                        <option value="Cohort B-3">
-                          Cohort B-3: EGFR Targeted 200mg (NSCLC)
+                        <option value="Cohort B-2: Metastatic Melanoma (100mg)">
+                          Cohort B-2: Metastatic Melanoma (100mg)
+                        </option>
+                        <option value="Cohort B-3: EGFR Targeted (200mg)">
+                          Cohort B-3: EGFR Targeted (200mg)
                         </option>
                       </select>
                     </div>
@@ -1031,9 +1039,6 @@ export default function AdminPortalPage() {
                       className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
                       required
                     />
-                    <span className="text-[10px] text-[#9E9484] block mt-1 font-mono">
-                      Recorded with your name, role, timestamp, and reason in the audit trail.
-                    </span>
                   </div>
 
                   {actionError && (
@@ -1070,4 +1075,3 @@ export default function AdminPortalPage() {
     </div>
   );
 }
-

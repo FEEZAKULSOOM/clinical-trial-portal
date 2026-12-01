@@ -27,40 +27,42 @@ export default function ScreenerPage() {
   const [cohorts, setCohorts] = useState([
     {
       id: "cohort-b1",
-      name: "Cohort B-1",
-      fullName: "Cohort B-1: Low Dose 50mg (Solid Tumors)",
+      name: "Cohort B-1: Solid Tumors (50mg)",
+      fullName: "Cohort B-1: Solid Tumors (50mg)",
       indication: "Solid Tumors",
       status: "Recruiting",
     },
     {
       id: "cohort-b2",
-      name: "Cohort B-2",
-      fullName: "Cohort B-2: Escalation 100mg (Metastatic Melanoma)",
+      name: "Cohort B-2: Metastatic Melanoma (100mg)",
+      fullName: "Cohort B-2: Metastatic Melanoma (100mg)",
       indication: "Advanced Metastatic Melanoma",
       status: "Recruiting",
     },
     {
       id: "cohort-b3",
-      name: "Cohort B-3",
-      fullName: "Cohort B-3: EGFR Targeted 200mg (NSCLC)",
-      indication: "Stage II Non-Small Cell Lung Cancer",
+      name: "Cohort B-3: EGFR Targeted (200mg)",
+      fullName: "Cohort B-3: EGFR Targeted (200mg)",
+      indication: "Stage II Non-Small Cell Lung Cancer (EGFR+)",
       status: "Recruiting",
     },
   ]);
 
   const [formData, setFormData] = useState({
-    name: "",
+    name: "Candidate",
     age: "",
     gender: "Female",
     indication: "Solid Tumors",
-    cohort: "Cohort B-1",
+    cohort: "Cohort B-1: Solid Tumors (50mg)",
     ageVerified: true,
     biomarkerVerified: true,
     priorTherapyCompleted: true,
     noBrainMetastases: false,
-    hba1c: 72,
-    glucose: 48,
-    egfr: 65,
+    her2Status: "Positive",
+    egfrMutation: "No",
+    pdl1Percent: 35,
+    ecogStatus: 1,
+    cancerStage: "Stage II",
   });
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function ScreenerPage() {
           if (Array.isArray(configRes.data.cohorts) && configRes.data.cohorts.length > 0) {
             const dbCohorts = configRes.data.cohorts.map((c) => ({
               id: c.id,
-              name: c.name.split(":")[0].trim(),
+              name: c.name,
               fullName: c.name,
               indication: c.indication,
               status: c.status,
@@ -119,13 +121,26 @@ export default function ScreenerPage() {
     }
   };
 
-  const getMatchingCohortsForIndication = (indication) =>
-    cohorts.filter((c) => c.indication === indication);
-
-  const hasOpenCohortForIndication = (indication) => {
-    if (siteFrozen) return false;
-    const matches = getMatchingCohortsForIndication(indication);
-    return matches.some((c) => c.status === "Recruiting");
+  const isCohortCompatible = (cohortName, indication, egfrMutation) => {
+    const diag = (indication || "").toLowerCase();
+    if (cohortName.startsWith("Cohort B-1")) {
+      return (
+        diag.includes("solid") ||
+        diag.includes("breast") ||
+        diag.includes("ductal") ||
+        diag.includes("carcinoma")
+      );
+    }
+    if (cohortName.startsWith("Cohort B-2")) {
+      return diag.includes("melanoma");
+    }
+    if (cohortName.startsWith("Cohort B-3")) {
+      return (
+        (diag.includes("non-small cell lung") || diag.includes("nsclc")) &&
+        egfrMutation === "Yes"
+      );
+    }
+    return true;
   };
 
   const validateStep1 = () => {
@@ -134,14 +149,11 @@ export default function ScreenerPage() {
       nextErrors.site = "Intake is currently paused for this site.";
     }
     if (!formData.name.trim()) {
-      nextErrors.name = "Enter the candidate's full name.";
+      nextErrors.name = "Enter a candidate label (for example, Candidate #005).";
     }
     const numericAge = Number(formData.age);
-    if (!formData.age || Number.isNaN(numericAge) || numericAge < 18 || numericAge > 75) {
-      nextErrors.age = "Enter an age between 18 and 75 years.";
-    }
-    if (!siteFrozen && !hasOpenCohortForIndication(formData.indication)) {
-      nextErrors.indication = `No open cohort is currently recruiting for ${formData.indication}.`;
+    if (!formData.age || Number.isNaN(numericAge) || numericAge < 18 || numericAge > 90) {
+      nextErrors.age = "Enter an age between 18 and 90 years.";
     }
     return nextErrors;
   };
@@ -155,18 +167,17 @@ export default function ScreenerPage() {
     if (selectedCohortObj && selectedCohortObj.status !== "Recruiting") {
       nextErrors.cohort = `${formData.cohort} is currently closed to new entries.`;
     }
-    if (formData.hba1c === "" || Number.isNaN(Number(formData.hba1c)) || Number(formData.hba1c) <= 0) {
-      nextErrors.hba1c = "Enter a valid HbA1c value greater than 0.";
+    if (!isCohortCompatible(formData.cohort, formData.indication, formData.egfrMutation)) {
+      nextErrors.cohort =
+        "Selected diagnosis or EGFR mutation status does not match the target cohort rules.";
     }
-    if (
-      formData.glucose === "" ||
-      Number.isNaN(Number(formData.glucose)) ||
-      Number(formData.glucose) <= 0
-    ) {
-      nextErrors.glucose = "Enter a valid glucose value greater than 0.";
+    const pdl1 = Number(formData.pdl1Percent);
+    if (formData.pdl1Percent === "" || Number.isNaN(pdl1) || pdl1 < 0 || pdl1 > 100) {
+      nextErrors.pdl1Percent = "PD-L1 must be between 0% and 100%.";
     }
-    if (formData.egfr === "" || Number.isNaN(Number(formData.egfr)) || Number(formData.egfr) < 0) {
-      nextErrors.egfr = "Enter a valid EGFR score of 0 or higher.";
+    const ecog = Number(formData.ecogStatus);
+    if (formData.ecogStatus === "" || Number.isNaN(ecog) || ecog < 0 || ecog > 4) {
+      nextErrors.ecogStatus = "ECOG performance status must be between 0 and 4.";
     }
     return nextErrors;
   };
@@ -193,22 +204,12 @@ export default function ScreenerPage() {
     goToStep(3);
   };
 
-  const evaluateScreeningOutcome = (recordId, payload, overrideType) => {
-    if (overrideType === "COHORT_CLOSED") {
-      return {
-        type: "COHORT_CLOSED",
-        label: "Cohort closed",
-        recordId,
-        reason: errorMsg || "Selected cohort or site intake is currently closed or full.",
-        nextStep: "Select another open cohort if available, or check back with study administration.",
-      };
-    }
-
-    const ageOk = Number(payload.age) >= 18 && Number(payload.age) <= 75;
-    const glucoseVal = Number(payload.biomarkers?.glucose) || 0;
-    const egfrVal = Number(payload.biomarkers?.egfr) || 0;
+  const evaluateScreeningOutcome = (recordId, payload) => {
+    const ageOk = Number(payload.age) >= 18 && Number(payload.age) <= 90;
+    const ecogOk = Number(payload.biomarkers?.ecogStatus) <= 2;
     const allCriteriaMet =
       ageOk &&
+      ecogOk &&
       Boolean(payload.inclusionChecklist?.biomarkerVerified) &&
       Boolean(payload.inclusionChecklist?.priorTherapyCompleted) &&
       Boolean(payload.inclusionChecklist?.noBrainMetastases);
@@ -218,43 +219,26 @@ export default function ScreenerPage() {
         type: "NOT_ELIGIBLE",
         label: "Not eligible",
         recordId,
-        reason: `Candidate age (${payload.age} years) is outside the 18–75 year screening range.`,
-        nextStep: "Do not advance to enrollment. Record screening outcome and notify study staff.",
+        reason: `Candidate age (${payload.age} years) is outside the 18–90 year screening range.`,
+        nextStep: "Do not advance to enrollment. Record screening outcome for study review.",
       };
     }
 
-    if (allCriteriaMet && glucoseVal <= 130 && egfrVal >= 40) {
+    if (allCriteriaMet) {
       return {
         type: "PRELIMINARY_MATCH",
         label: "Preliminary match",
         recordId,
-        reason: `Initial criteria and biomarker readings are recorded for ${payload.cohort} (${payload.indication}).`,
-        nextStep: "Saved to the screening queue for investigator dossier and eligibility review.",
+        reason: `Oncology biomarkers and eligibility criteria are recorded for ${payload.cohort} (${payload.indication}).`,
+        nextStep: "Saved to the screening queue for Principal Investigator dossier review.",
       };
-    }
-
-    const reviewReasons = [];
-    if (!payload.inclusionChecklist?.biomarkerVerified) {
-      reviewReasons.push("biomarker confirmation is unchecked");
-    }
-    if (!payload.inclusionChecklist?.priorTherapyCompleted) {
-      reviewReasons.push("prior standard therapy completion is unchecked");
-    }
-    if (!payload.inclusionChecklist?.noBrainMetastases) {
-      reviewReasons.push("active brain metastases check is unchecked");
-    }
-    if (glucoseVal > 130 || egfrVal < 40) {
-      reviewReasons.push(`biomarker values (Glucose ${glucoseVal} mg/dL, EGFR ${egfrVal}) require review`);
     }
 
     return {
       type: "NEEDS_REVIEW",
       label: "Needs review",
       recordId,
-      reason:
-        reviewReasons.length > 0
-          ? `Entry saved, but staff review is needed because ${reviewReasons.join("; ")}.`
-          : "Entry saved for investigator review before status changes.",
+      reason: "Entry saved for Principal Investigator review before status changes.",
       nextStep: "Investigator Hub will review the dossier and record a status decision with a reason.",
     };
   };
@@ -275,27 +259,30 @@ export default function ScreenerPage() {
     setErrorMsg("");
 
     const payload = {
-      name: formData.name.trim(),
+      name: formData.name.trim() || "Candidate",
+      owner: "Principal Investigator",
       age: Number(formData.age),
       gender: formData.gender,
-      cohort: formData.cohort || "Cohort B-1",
+      cohort: formData.cohort || "Cohort B-1: Solid Tumors (50mg)",
       indication: formData.indication || "Solid Tumors",
       vitals: {
         heartRate: 72,
         temp: "98.6°F",
         bp: "120/80",
-        status: "Normal",
+        status: "DEMO DATA - Normal",
       },
       inclusionChecklist: {
-        ageVerified: Number(formData.age) >= 18 && Number(formData.age) <= 75,
+        ageVerified: Number(formData.age) >= 18 && Number(formData.age) <= 90,
         biomarkerVerified: Boolean(formData.biomarkerVerified),
         priorTherapyCompleted: Boolean(formData.priorTherapyCompleted),
         noBrainMetastases: Boolean(formData.noBrainMetastases),
       },
       biomarkers: {
-        hba1c: Number(formData.hba1c),
-        glucose: Number(formData.glucose),
-        egfr: Number(formData.egfr),
+        her2Status: formData.her2Status,
+        egfrMutation: formData.egfrMutation,
+        pdl1Percent: Number(formData.pdl1Percent),
+        ecogStatus: Number(formData.ecogStatus),
+        cancerStage: formData.cancerStage,
       },
       status: "Screening",
     };
@@ -337,14 +324,12 @@ export default function ScreenerPage() {
     setStep(1);
     setFormData((prev) => ({
       ...prev,
-      name: "",
+      name: "Candidate",
       age: "",
     }));
   };
 
   const errorList = Object.values(fieldErrors);
-  const matchingCohorts = getMatchingCohortsForIndication(formData.indication);
-  const indicationHasOpenCohort = hasOpenCohortForIndication(formData.indication);
 
   const outcomeStyles = {
     PRELIMINARY_MATCH: {
@@ -371,7 +356,6 @@ export default function ScreenerPage() {
 
       <main className="flex-1 pt-20 pb-8 px-3 sm:px-6 md:px-8 flex items-center justify-center">
         <div className="w-full max-w-xl bg-white border border-[#E8E0D4] rounded-[2px] p-4 sm:p-6 md:p-8 shadow-sm">
-          {/* Header */}
           <div className="border-b border-[#E8E0D4] pb-4 mb-5 sm:mb-6">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="text-[10px] font-mono text-[#D96538] font-bold uppercase tracking-wider">
@@ -389,25 +373,14 @@ export default function ScreenerPage() {
                 : step === 1
                 ? "Candidate Pre-Screening · Details"
                 : step === 2
-                ? "Candidate Pre-Screening · Criteria & Biomarkers"
+                ? "Candidate Pre-Screening · Oncology Biomarkers & Criteria"
                 : "Candidate Pre-Screening · Review Before Submit"}
             </h1>
             <p className="text-xs text-[#786E5E] mt-1">
-              Preliminary screening for Protocol AURA-2026-ONC. This pre-check does not replace
-              formal informed consent or site eligibility verification.
+              Preliminary screening for Protocol AURA-2026-ONC. Use generic candidate labels only.
             </p>
           </div>
 
-          {/* Privacy Notice on Step 1 */}
-          {step === 1 && !outcomeResult && (
-            <div className="mb-5 p-3 bg-[#FAF7F2] border border-[#E8E0D4] text-[11px] text-[#786E5E] rounded-[2px] leading-relaxed">
-              <strong className="text-[#1C1917]">Privacy notice:</strong> Details entered here are
-              used to check initial cohort fit for study staff review. Confirm privacy and consent
-              terms with your site study team before entering live patient records.
-            </div>
-          )}
-
-          {/* Site-Wide Pause Notice */}
           {siteFrozen && (
             <div className="mb-5 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px] flex items-center gap-2.5">
               <Lock className="w-4 h-4 flex-shrink-0 text-red-600" />
@@ -418,7 +391,6 @@ export default function ScreenerPage() {
             </div>
           )}
 
-          {/* Validation Error Summary */}
           {(errorList.length > 0 || errorMsg) && !outcomeResult && (
             <div
               role="alert"
@@ -438,7 +410,6 @@ export default function ScreenerPage() {
             </div>
           )}
 
-          {/* Result View */}
           {outcomeResult ? (
             <div className="space-y-5">
               <div
@@ -496,20 +467,19 @@ export default function ScreenerPage() {
               </div>
             </div>
           ) : step === 1 ? (
-            /* Step 1: Candidate Details + Early Cohort Availability Check */
             <form onSubmit={handleStep1Continue} noValidate className="space-y-4">
               <div>
                 <label
                   htmlFor="screener-name"
                   className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
                 >
-                  Candidate full name (required)
+                  Candidate label (required, no personal names)
                 </label>
                 <input
                   id="screener-name"
                   type="text"
                   disabled={siteFrozen}
-                  placeholder="Full name"
+                  placeholder="Candidate #005"
                   value={formData.name}
                   onChange={(e) => {
                     setFormData({ ...formData, name: e.target.value });
@@ -517,9 +487,6 @@ export default function ScreenerPage() {
                   }}
                   className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
                 />
-                <span className="text-[10px] text-[#9E9484] block mt-1">
-                  Used to match the screening entry to a candidate record.
-                </span>
                 {fieldErrors.name && (
                   <span className="text-[11px] text-red-600 block mt-1">{fieldErrors.name}</span>
                 )}
@@ -531,15 +498,15 @@ export default function ScreenerPage() {
                     htmlFor="screener-age"
                     className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
                   >
-                    Age in years (required, 18–75)
+                    Age in years (required, 18–90)
                   </label>
                   <input
                     id="screener-age"
                     type="number"
                     min={18}
-                    max={75}
+                    max={90}
                     disabled={siteFrozen}
-                    placeholder="Years (18–75)"
+                    placeholder="Years (18–90)"
                     value={formData.age}
                     onChange={(e) => {
                       setFormData({ ...formData, age: e.target.value });
@@ -547,9 +514,6 @@ export default function ScreenerPage() {
                     }}
                     className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
                   />
-                  <span className="text-[10px] text-[#9E9484] block mt-1">
-                    Eligible screening range: 18–75 years.
-                  </span>
                   {fieldErrors.age && (
                     <span className="text-[11px] text-red-600 block mt-1">{fieldErrors.age}</span>
                   )}
@@ -572,9 +536,6 @@ export default function ScreenerPage() {
                     <option value="Male">Male</option>
                     <option value="Other">Other</option>
                   </select>
-                  <span className="text-[10px] text-[#9E9484] block mt-1">
-                    Recorded for baseline study stratification.
-                  </span>
                 </div>
               </div>
 
@@ -583,89 +544,57 @@ export default function ScreenerPage() {
                   htmlFor="screener-indication"
                   className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
                 >
-                  Target indication (required)
+                  Target diagnosis (required)
                 </label>
                 <select
                   id="screener-indication"
                   disabled={siteFrozen}
                   value={formData.indication}
                   onChange={(e) => {
-                    const nextIndication = e.target.value;
-                    const matchingCohort = cohorts.find(
-                      (c) => c.indication === nextIndication && c.status === "Recruiting"
-                    );
                     setFormData((prev) => ({
                       ...prev,
-                      indication: nextIndication,
-                      cohort: matchingCohort ? matchingCohort.name : prev.cohort,
+                      indication: e.target.value,
                     }));
                     setFieldErrors((prev) => ({ ...prev, indication: undefined }));
                   }}
                   className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
                 >
-                  <option value="Stage II Non-Small Cell Lung Cancer">
-                    Stage II Non-Small Cell Lung Cancer
-                  </option>
-                  <option value="HER2+ Invasive Ductal Carcinoma">
-                    HER2+ Invasive Ductal Carcinoma
-                  </option>
+                  <option value="Solid Tumors">Solid Tumors (HER2+ Breast / Solid)</option>
                   <option value="Advanced Metastatic Melanoma">Advanced Metastatic Melanoma</option>
-                  <option value="Solid Tumors">Solid Tumors</option>
+                  <option value="Stage II Non-Small Cell Lung Cancer (EGFR+)">
+                    Stage II Non-Small Cell Lung Cancer (EGFR+)
+                  </option>
                 </select>
-                <div className="mt-1.5 text-[10px] font-mono flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[#9E9484]">
-                    Cohort check:{" "}
-                    <strong className={indicationHasOpenCohort ? "text-[#477955]" : "text-red-600"}>
-                      {siteFrozen
-                        ? "Site intake paused"
-                        : indicationHasOpenCohort
-                        ? `Open (${matchingCohorts
-                            .filter((c) => c.status === "Recruiting")
-                            .map((c) => c.name)
-                            .join(", ")})`
-                        : "Closed for this indication"}
-                    </strong>
-                  </span>
-                </div>
-                {fieldErrors.indication && (
-                  <span className="text-[11px] text-red-600 block mt-1">
-                    {fieldErrors.indication}
-                  </span>
-                )}
               </div>
 
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={siteFrozen || !indicationHasOpenCohort}
-                  className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={siteFrozen}
+                  className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <span>Continue to eligibility criteria</span>
+                  <span>Continue to biomarkers &amp; criteria</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </form>
           ) : step === 2 ? (
-            /* Step 2: Cohort Selection, Criteria Checks & Biomarkers */
             <form onSubmit={handleStep2Continue} noValidate className="space-y-4 sm:space-y-5">
               <div>
                 <label
                   htmlFor="screener-cohort"
                   className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1"
                 >
-                  Target cohort and indication (required)
+                  Target cohort (required)
                 </label>
                 <select
                   id="screener-cohort"
                   disabled={siteFrozen}
                   value={formData.cohort}
                   onChange={(e) => {
-                    const selectedCohort = e.target.value;
-                    const match = cohorts.find((c) => c.name === selectedCohort);
                     setFormData({
                       ...formData,
-                      cohort: selectedCohort,
-                      indication: match ? match.indication : formData.indication,
+                      cohort: e.target.value,
                     });
                     setFieldErrors((prev) => ({ ...prev, cohort: undefined }));
                   }}
@@ -685,122 +614,154 @@ export default function ScreenerPage() {
                 )}
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="screener-her2"
+                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                  >
+                    HER2 Status
+                  </label>
+                  <select
+                    id="screener-her2"
+                    value={formData.her2Status}
+                    onChange={(e) => setFormData({ ...formData, her2Status: e.target.value })}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                  >
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="screener-egfr-mut"
+                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                  >
+                    EGFR Mutation
+                  </label>
+                  <select
+                    id="screener-egfr-mut"
+                    value={formData.egfrMutation}
+                    onChange={(e) => {
+                      setFormData({ ...formData, egfrMutation: e.target.value });
+                      setFieldErrors((prev) => ({ ...prev, cohort: undefined }));
+                    }}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="screener-pdl1"
+                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                  >
+                    PD-L1 (%) (0–100)
+                  </label>
+                  <input
+                    id="screener-pdl1"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={formData.pdl1Percent}
+                    onChange={(e) => {
+                      setFormData({ ...formData, pdl1Percent: e.target.value });
+                      setFieldErrors((prev) => ({ ...prev, pdl1Percent: undefined }));
+                    }}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                  />
+                  {fieldErrors.pdl1Percent && (
+                    <span className="text-[10px] text-red-600 block mt-1">
+                      {fieldErrors.pdl1Percent}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="screener-ecog"
+                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                  >
+                    ECOG Status (0–4)
+                  </label>
+                  <input
+                    id="screener-ecog"
+                    type="number"
+                    min={0}
+                    max={4}
+                    value={formData.ecogStatus}
+                    onChange={(e) => {
+                      setFormData({ ...formData, ecogStatus: e.target.value });
+                      setFieldErrors((prev) => ({ ...prev, ecogStatus: undefined }));
+                    }}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                  />
+                  {fieldErrors.ecogStatus && (
+                    <span className="text-[10px] text-red-600 block mt-1">
+                      {fieldErrors.ecogStatus}
+                    </span>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="screener-stage"
+                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                  >
+                    Cancer Stage
+                  </label>
+                  <select
+                    id="screener-stage"
+                    value={formData.cancerStage}
+                    onChange={(e) => setFormData({ ...formData, cancerStage: e.target.value })}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                  >
+                    <option value="Stage I">Stage I</option>
+                    <option value="Stage II">Stage II</option>
+                    <option value="Stage III">Stage III</option>
+                    <option value="Stage IV">Stage IV</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="space-y-2 sm:space-y-2.5">
                 <label className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block">
                   Eligibility criteria checks
                 </label>
 
-                <label className="flex items-start sm:items-center gap-3 p-2.5 sm:p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
-                  <input
-                    type="checkbox"
-                    checked={formData.biomarkerVerified}
-                    onChange={(e) =>
-                      setFormData({ ...formData, biomarkerVerified: e.target.checked })
-                    }
-                    className="accent-[#D96538] w-4 h-4 rounded-[2px] mt-0.5 sm:mt-0 flex-shrink-0"
-                  />
-                  <span>Biomarker result recorded (EGFR or HER2)</span>
-                </label>
-
-                <label className="flex items-start sm:items-center gap-3 p-2.5 sm:p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
+                <label className="flex items-center gap-3 p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
                   <input
                     type="checkbox"
                     checked={formData.priorTherapyCompleted}
                     onChange={(e) =>
                       setFormData({ ...formData, priorTherapyCompleted: e.target.checked })
                     }
-                    className="accent-[#D96538] w-4 h-4 rounded-[2px] mt-0.5 sm:mt-0 flex-shrink-0"
+                    className="accent-[#D96538] w-4 h-4 rounded-[2px]"
                   />
                   <span>Prior standard therapy completed</span>
                 </label>
 
-                <label className="flex items-start sm:items-center gap-3 p-2.5 sm:p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
+                <label className="flex items-center gap-3 p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
                   <input
                     type="checkbox"
                     checked={formData.noBrainMetastases}
                     onChange={(e) =>
                       setFormData({ ...formData, noBrainMetastases: e.target.checked })
                     }
-                    className="accent-[#D96538] w-4 h-4 rounded-[2px] mt-0.5 sm:mt-0 flex-shrink-0"
+                    className="accent-[#D96538] w-4 h-4 rounded-[2px]"
                   />
                   <span>No active brain metastases</span>
                 </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
-                <div>
-                  <label
-                    htmlFor="screener-hba1c"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
-                  >
-                    HbA1c (%) (required)
-                  </label>
-                  <input
-                    id="screener-hba1c"
-                    type="number"
-                    step="0.1"
-                    value={formData.hba1c}
-                    onChange={(e) => {
-                      setFormData({ ...formData, hba1c: e.target.value });
-                      setFieldErrors((prev) => ({ ...prev, hba1c: undefined }));
-                    }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
-                  />
-                  {fieldErrors.hba1c && (
-                    <span className="text-[10px] text-red-600 block mt-1">{fieldErrors.hba1c}</span>
-                  )}
-                </div>
-                <div>
-                  <label
-                    htmlFor="screener-glucose"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
-                  >
-                    Glucose (mg/dL) (required)
-                  </label>
-                  <input
-                    id="screener-glucose"
-                    type="number"
-                    value={formData.glucose}
-                    onChange={(e) => {
-                      setFormData({ ...formData, glucose: e.target.value });
-                      setFieldErrors((prev) => ({ ...prev, glucose: undefined }));
-                    }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
-                  />
-                  {fieldErrors.glucose && (
-                    <span className="text-[10px] text-red-600 block mt-1">
-                      {fieldErrors.glucose}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <label
-                    htmlFor="screener-egfr"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
-                  >
-                    EGFR (score) (required)
-                  </label>
-                  <input
-                    id="screener-egfr"
-                    type="number"
-                    value={formData.egfr}
-                    onChange={(e) => {
-                      setFormData({ ...formData, egfr: e.target.value });
-                      setFieldErrors((prev) => ({ ...prev, egfr: undefined }));
-                    }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
-                  />
-                  {fieldErrors.egfr && (
-                    <span className="text-[10px] text-red-600 block mt-1">{fieldErrors.egfr}</span>
-                  )}
-                </div>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3 pt-3">
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="relative z-10 touch-manipulation w-full sm:w-1/3 bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2.5 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-1/3 bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2.5 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -816,7 +777,6 @@ export default function ScreenerPage() {
               </div>
             </form>
           ) : (
-            /* Step 3: Review Before Submit */
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="p-4 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -836,7 +796,7 @@ export default function ScreenerPage() {
                   </div>
                   <div>
                     <span className="text-[10px] font-mono uppercase text-[#9E9484] block">
-                      Indication
+                      Diagnosis
                     </span>
                     <span className="text-[#1C1917]">{formData.indication}</span>
                   </div>
@@ -850,26 +810,16 @@ export default function ScreenerPage() {
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-[#E8E0D4] space-y-1 text-[11px]">
-                  <span className="text-[10px] font-mono uppercase text-[#9E9484] block">
-                    Criteria & Biomarkers
+                <div className="pt-2.5 border-t border-[#E8E0D4] space-y-1 text-[11px] font-mono">
+                  <span className="text-[10px] uppercase text-[#9E9484] block">
+                    Oncology Biomarkers
                   </span>
                   <div>
-                    Biomarker recorded (EGFR/HER2):{" "}
-                    <strong>{formData.biomarkerVerified ? "Yes" : "No"}</strong>
-                  </div>
-                  <div>
-                    Prior standard therapy completed:{" "}
-                    <strong>{formData.priorTherapyCompleted ? "Yes" : "No"}</strong>
-                  </div>
-                  <div>
-                    No active brain metastases:{" "}
-                    <strong>{formData.noBrainMetastases ? "Yes" : "No"}</strong>
-                  </div>
-                  <div className="font-mono pt-1">
-                    HbA1c: <strong>{formData.hba1c}%</strong> · Glucose:{" "}
-                    <strong>{formData.glucose} mg/dL</strong> · EGFR:{" "}
-                    <strong>{formData.egfr}</strong>
+                    HER2: <strong>{formData.her2Status}</strong> · EGFR Mutation:{" "}
+                    <strong>{formData.egfrMutation}</strong> · PD-L1:{" "}
+                    <strong>{formData.pdl1Percent}%</strong> · ECOG:{" "}
+                    <strong>{formData.ecogStatus}</strong> · Stage:{" "}
+                    <strong>{formData.cancerStage}</strong>
                   </div>
                 </div>
               </div>

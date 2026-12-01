@@ -34,14 +34,15 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
   };
 
   const cohortOptions = useMemo(() => {
-    const set = new Set(candidates.map((c) => c.cohort || "Cohort B-1"));
+    const set = new Set(candidates.map((c) => c.cohort || "Cohort B-1: Solid Tumors (50mg)"));
     return ["ALL", ...Array.from(set)];
   }, [candidates]);
 
   const filteredAndSorted = useMemo(() => {
     const filtered = candidates.filter((c) => {
       const matchesStatus = statusFilter === "ALL" || c.status === statusFilter;
-      const matchesCohort = cohortFilter === "ALL" || (c.cohort || "Cohort B-1") === cohortFilter;
+      const matchesCohort =
+        cohortFilter === "ALL" || (c.cohort || "Cohort B-1: Solid Tumors (50mg)") === cohortFilter;
       return matchesStatus && matchesCohort;
     });
 
@@ -88,11 +89,12 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
             Candidate work queue
           </h3>
-          <span className="text-[10px] text-[#9E9484] font-mono">
-            Site US-MA-001 · Select a row to open dossier
+          <span className="text-[10px] text-[#786E5E] font-mono">
+            Site US-MA-001 · Scroll horizontally if needed to reach Dossier / Open · Select a row
+            to open dossier
           </span>
         </div>
-        <span className="text-[11px] text-[#9E9484] font-mono bg-[#FAF7F2] border border-[#E8E0D4] px-2 py-0.5 rounded-[2px]">
+        <span className="text-[11px] text-[#786E5E] font-mono bg-[#FAF7F2] border border-[#E8E0D4] px-2 py-0.5 rounded-[2px]">
           Showing {filteredAndSorted.length} of {candidates.length}
         </span>
       </div>
@@ -105,7 +107,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
             >
               <option value="ALL">All statuses</option>
               <option value="Screening">Screening</option>
@@ -120,7 +122,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
             <select
               value={cohortFilter}
               onChange={(e) => setCohortFilter(e.target.value)}
-              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
             >
               {cohortOptions.map((cohort) => (
                 <option key={cohort} value={cohort}>
@@ -141,7 +143,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 setSortBy(nextBy);
                 setSortDir(nextDir);
               }}
-              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
             >
               <option value="UPDATED:desc">Last updated (newest)</option>
               <option value="UPDATED:asc">Last updated (oldest)</option>
@@ -155,7 +157,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
             <button
               type="button"
               onClick={resetFilters}
-              className="text-[11px] font-semibold text-[#D96538] hover:underline flex items-center gap-1 px-1.5 py-0.5"
+              className="text-[11px] font-semibold text-[#D96538] hover:underline flex items-center gap-1 px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset</span>
@@ -164,17 +166,17 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
         </div>
       </div>
 
-      {/* Horizontal Containment Container */}
-      <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]/80">
+      {/* Horizontal Containment Container with Scroll Cue */}
+      <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]/80 relative">
         <table className="w-full min-w-[780px] text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#9E9484] uppercase tracking-wider font-mono text-[10px]">
+            <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#786E5E] uppercase tracking-wider font-mono text-[10px]">
               <th className="py-2.5 pl-4 pr-3 font-semibold">ID</th>
               <th className="py-2.5 px-3 font-semibold">
                 <button
                   type="button"
                   onClick={() => toggleSort("NAME")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917]"
+                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                 >
                   <span>Candidate</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -184,7 +186,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 <button
                   type="button"
                   onClick={() => toggleSort("COHORT")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917]"
+                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                 >
                   <span>Cohort</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -195,7 +197,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 <button
                   type="button"
                   onClick={() => toggleSort("UPDATED")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917]"
+                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                 >
                   <span>Last update</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -205,7 +207,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 <button
                   type="button"
                   onClick={() => toggleSort("STATUS")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917]"
+                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                 >
                   <span>Status</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -223,7 +225,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="text-[#D96538] font-semibold underline ml-1"
+                      className="text-[#D96538] font-semibold underline ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                     >
                       Clear filters
                     </button>
@@ -233,7 +235,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
             ) : (
               filteredAndSorted.map((c) => {
                 const isSelected = selectedPatient?.patientId === c.patientId;
-                const ownerLabel = c.reviewer || c.owner || "Unassigned";
+                const ownerLabel = "Principal Investigator";
 
                 return (
                   <tr
@@ -256,15 +258,15 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                       {c.patientId}
                     </td>
                     <td className="py-3 px-3 font-semibold text-[#1C1917] whitespace-nowrap">
-                      {c.name}
-                      <span className="block text-[10px] text-[#9E9484] font-mono font-normal">
+                      {c.name || "Candidate"}
+                      <span className="block text-[10px] text-[#786E5E] font-mono font-normal">
                         {c.age ? `${c.age} yrs` : "Age not listed"} · {c.gender || "Not listed"}
                       </span>
                     </td>
                     <td className="py-3 px-3 text-[#786E5E] whitespace-nowrap">
-                      {c.cohort || "Cohort B-1"}
+                      {c.cohort || "Cohort B-1: Solid Tumors (50mg)"}
                     </td>
-                    <td className="py-3 px-3 text-[#786E5E] font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-3 px-3 text-[#1C1917] font-mono text-[11px] whitespace-nowrap">
                       {ownerLabel}
                     </td>
                     <td className="py-3 px-3 text-[#786E5E] font-mono text-[11px] whitespace-nowrap">

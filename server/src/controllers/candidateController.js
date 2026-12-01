@@ -1,11 +1,19 @@
 import crypto from "crypto";
-import Candidate from "../models/Candidate.js";
+import Candidate, { validateCohortDiagnosis } from "../models/Candidate.js";
 import SiteConfig from "../models/SiteConfig.js";
 import Alert from "../models/Alert.js";
 import AuditLog from "../models/AuditLog.js";
 import { logAuditEvent } from "../utils/auditLogger.js";
 
-const createAuditDigest = ({ timestamp, operator, action, targetId, previousValue, newValue, reason }) => {
+const createAuditDigest = ({
+  timestamp,
+  operator,
+  action,
+  targetId,
+  previousValue,
+  newValue,
+  reason,
+}) => {
   const payload = `${timestamp.toISOString()}|${operator}|${action}|${targetId}|${previousValue}|${newValue}|${reason}`;
   return crypto.createHash("sha256").update(payload).digest("hex");
 };
@@ -22,6 +30,21 @@ const findCandidateByParam = async (rawId) => {
       { patientId: cleanId },
       { patientId: rawId },
     ],
+  });
+};
+
+const resolveCohortRecord = (config, requestedCohort) => {
+  if (!config?.cohorts?.length || !requestedCohort) return null;
+  const targetClean = requestedCohort.trim().toLowerCase();
+
+  return config.cohorts.find((c) => {
+    const shortName = c.name.split(":")[0].trim().toLowerCase();
+    return (
+      c.id.toLowerCase() === targetClean ||
+      c.name.toLowerCase() === targetClean ||
+      shortName === targetClean ||
+      targetClean.startsWith(`${shortName}:`)
+    );
   });
 };
 
@@ -51,7 +74,7 @@ export const getCandidateById = async (req, res) => {
 // PATCH /api/candidates/:id/status
 export const updateCandidateStatus = async (req, res) => {
   try {
-    const { status, reason, operator, operatorRole } = req.body;
+    const { status, reason } = req.body;
     if (!status) {
       return res.status(400).json({ success: false, message: "Target status is required." });
     }
@@ -68,8 +91,8 @@ export const updateCandidateStatus = async (req, res) => {
     }
 
     const previousStatus = candidate.status;
-    const resolvedOperator = req.user?.name || operator || "Dr. Aditya Raj";
-    const resolvedRole = req.user?.role || operatorRole || "INVESTIGATOR";
+    const resolvedOperator = "Principal Investigator";
+    const resolvedRole = req.user?.role || "INVESTIGATOR";
     const trimmedReason = reason.trim();
 
     candidate.status = status;
@@ -112,7 +135,7 @@ export const updateCandidateStatus = async (req, res) => {
 // PATCH /api/candidates/:id/checklist
 export const toggleChecklistCriteria = async (req, res) => {
   try {
-    const { key, value, operator, operatorRole } = req.body;
+    const { key, value } = req.body;
     const allowedKeys = [
       "ageVerified",
       "biomarkerVerified",
@@ -131,8 +154,8 @@ export const toggleChecklistCriteria = async (req, res) => {
 
     const prevVal = Boolean(candidate.inclusionChecklist?.[key]);
     const nextVal = typeof value === "boolean" ? value : !prevVal;
-    const resolvedOperator = req.user?.name || operator || "Dr. Aditya Raj";
-    const resolvedRole = req.user?.role || operatorRole || "INVESTIGATOR";
+    const resolvedOperator = "Principal Investigator";
+    const resolvedRole = req.user?.role || "INVESTIGATOR";
 
     candidate.inclusionChecklist[key] = nextVal;
     candidate.lastUpdated = "Just now";
@@ -161,7 +184,6 @@ export const screenAndRegister = async (req, res) => {
   try {
     const { name, age, gender, indication, biomarkers, checklist, cohort } = req.body;
 
-    // 1. Enforce site-wide freeze and cohort lock/quota rules on the server
     const config = await SiteConfig.findOne();
     if (config?.siteFrozen) {
       return res.status(403).json({
@@ -170,11 +192,8 @@ export const screenAndRegister = async (req, res) => {
       });
     }
 
-    const requestedCohort = cohort || "Cohort B-3";
-    const matchedCohort = config?.cohorts?.find((c) => {
-      const shortName = c.name.split(":")[0].trim();
-      return c.id === requestedCohort || c.name === requestedCohort || shortName === requestedCohort;
-    });
+    const requestedCohort = cohort || "Cohort B-3: EGFR Targeted (200mg)";
+    const matchedCohort = resolveCohortRecord(config, requestedCohort);
 
     if (matchedCohort) {
       if (matchedCohort.status !== "Recruiting") {
@@ -187,7 +206,7 @@ export const screenAndRegister = async (req, res) => {
       const cohortKey = matchedCohort.name.split(":")[0].trim();
       const activeEnrolledCount = await Candidate.countDocuments({
         cohort: { $in: [cohortKey, matchedCohort.name, matchedCohort.id] },
-        status: { $in: ["Active", "Enrolled"] },
+        status: "Active",
       });
 
       if (typeof matchedCohort.quota === "number" && activeEnrolledCount >= matchedCohort.quota) {
@@ -198,12 +217,35 @@ export const screenAndRegister = async (req, res) => {
       }
     }
 
-    // 2. Find highest #A-XXXX numeric patientId
+    const resolvedCohortName = matchedCohort ? matchedCohort.name : requestedCohort;
+    const resolvedIndication =
+      indication || matchedCohort?.indication || "Stage II Non-Small Cell Lung Cancer (EGFR+)";
+    const resolvedBiomarkers = {
+      her2Status: biomarkers?.her2Status || "Negative",
+      egfrMutation: biomarkers?.egfrMutation || "Yes",
+      pdl1Percent: Number(biomarkers?.pdl1Percent ?? 35),
+      ecogStatus: Number(biomarkers?.ecogStatus ?? 1),
+      cancerStage: biomarkers?.cancerStage || "Stage II",
+    };
+
+    const diagnosisCheck = validateCohortDiagnosis({
+      cohort: resolvedCohortName,
+      indication: resolvedIndication,
+      biomarkers: resolvedBiomarkers,
+    });
+
+    if (!diagnosisCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        message: diagnosisCheck.reason,
+      });
+    }
+
     const lastCandidate = await Candidate.findOne({ patientId: /^#A-\d+$/ })
       .sort({ patientId: -1 })
       .collation({ locale: "en_US", numericOrdering: true });
 
-    let nextNum = 9407;
+    let nextNum = 9405;
     if (lastCandidate && lastCandidate.patientId) {
       const parsedNum = parseInt(lastCandidate.patientId.replace("#A-", ""), 10);
       if (!isNaN(parsedNum)) {
@@ -212,22 +254,22 @@ export const screenAndRegister = async (req, res) => {
     }
 
     const generatedId = `#A-${nextNum}`;
-    const resolvedCohortName = matchedCohort ? matchedCohort.name.split(":")[0].trim() : requestedCohort;
 
     const newCandidate = await Candidate.create({
       patientId: generatedId,
-      name: name || "Anonymous Candidate",
-      age: Number(age) || 45,
-      gender: gender || "Other",
-      indication: indication || matchedCohort?.indication || "Stage II Non-Small Cell Lung Cancer",
+      name: name || "Candidate",
+      owner: "Principal Investigator",
+      age: Number(age) || 48,
+      gender: gender || "Female",
+      indication: resolvedIndication,
       cohort: resolvedCohortName,
       vitals: req.body.vitals || {
         heartRate: 72,
         temp: "98.6°F",
         bp: "120/80",
-        status: "Normal",
+        status: "DEMO DATA - Normal",
       },
-      biomarkers: biomarkers || { hba1c: 65, glucose: 50, egfr: 70 },
+      biomarkers: resolvedBiomarkers,
       inclusionChecklist: checklist || {
         ageVerified: true,
         biomarkerVerified: true,
@@ -238,28 +280,16 @@ export const screenAndRegister = async (req, res) => {
       lastUpdated: "Just now",
     });
 
-    const glucoseVal = Number(newCandidate.biomarkers?.glucose) || 0;
-    const egfrVal = Number(newCandidate.biomarkers?.egfr) || 0;
-
-    if (glucoseVal > 130 || egfrVal < 40) {
-      await Alert.create({
-        type: "SAFETY",
-        title: "Biomarker reading flagged",
-        detail: `${generatedId} logged Glucose: ${glucoseVal} mg/dL, EGFR: ${egfrVal}.`,
-        patientId: generatedId,
-      });
-    } else {
-      await Alert.create({
-        type: "ALERT",
-        title: "New screening submission",
-        detail: `${generatedId} submitted for ${newCandidate.cohort}.`,
-        patientId: generatedId,
-      });
-    }
+    await Alert.create({
+      type: "ALERT",
+      title: "New screening submission",
+      detail: `${generatedId} submitted for ${newCandidate.cohort}.`,
+      patientId: generatedId,
+    });
 
     await logAuditEvent({
-      operator: "SCREENER",
-      operatorRole: "Screening Form",
+      operator: "Principal Investigator",
+      operatorRole: "INVESTIGATOR",
       action: "PATIENT_INTAKE",
       targetId: generatedId,
       previousValue: "N/A",
@@ -270,14 +300,14 @@ export const screenAndRegister = async (req, res) => {
     return res.status(201).json({ success: true, data: newCandidate });
   } catch (error) {
     console.error("[AURA-SERVER] [INTAKE-FAIL] Insertion error:", error.message);
-    return res.status(500).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: error.message });
   }
 };
 
 // PATCH /api/candidates/:id/reassign-cohort
 export const reassignCohort = async (req, res) => {
   try {
-    const { newCohort, operator, operatorRole, reason } = req.body;
+    const { newCohort, reason } = req.body;
     if (!newCohort) {
       return res.status(400).json({ success: false, message: "Destination cohort is required." });
     }
@@ -293,12 +323,36 @@ export const reassignCohort = async (req, res) => {
       return res.status(404).json({ success: false, message: "Candidate record not found." });
     }
 
+    const config = await SiteConfig.findOne();
+    const matchedCohort = resolveCohortRecord(config, newCohort);
+    const resolvedNewCohort = matchedCohort ? matchedCohort.name : newCohort;
+
+    if (matchedCohort && matchedCohort.status !== "Recruiting") {
+      return res.status(403).json({
+        success: false,
+        message: `${matchedCohort.name} is currently closed to new assignments.`,
+      });
+    }
+
+    const diagnosisCheck = validateCohortDiagnosis({
+      cohort: resolvedNewCohort,
+      indication: candidate.indication,
+      biomarkers: candidate.biomarkers,
+    });
+
+    if (!diagnosisCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        message: diagnosisCheck.reason,
+      });
+    }
+
     const previousCohort = candidate.cohort;
-    const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
-    const resolvedRole = req.user?.role || operatorRole || "ADMIN";
+    const resolvedOperator = "Site Administrator";
+    const resolvedRole = req.user?.role || "ADMIN";
     const trimmedReason = reason.trim();
 
-    candidate.cohort = newCohort;
+    candidate.cohort = resolvedNewCohort;
     candidate.lastUpdated = "Just now";
     await candidate.save();
 
@@ -309,7 +363,7 @@ export const reassignCohort = async (req, res) => {
       action: "COHORT_REASSIGN",
       targetId: candidate.patientId,
       previousValue: previousCohort,
-      newValue: newCohort,
+      newValue: resolvedNewCohort,
       reason: trimmedReason,
     });
 
@@ -319,7 +373,7 @@ export const reassignCohort = async (req, res) => {
       action: "COHORT_REASSIGN",
       targetId: candidate.patientId,
       previousValue: previousCohort,
-      newValue: newCohort,
+      newValue: resolvedNewCohort,
       reason: trimmedReason,
       timestamp,
       hashDigest,
@@ -328,21 +382,21 @@ export const reassignCohort = async (req, res) => {
     await Alert.create({
       type: "AUDIT",
       title: "Candidate cohort updated",
-      detail: `${candidate.patientId} moved from ${previousCohort} to ${newCohort}. Reason: ${trimmedReason}`,
+      detail: `${candidate.patientId} moved from ${previousCohort} to ${resolvedNewCohort}. Reason: ${trimmedReason}`,
       patientId: candidate.patientId,
     });
 
     res.status(200).json({ success: true, data: candidate });
   } catch (err) {
     console.error("[AURA-SERVER] [REASSIGN-ERR]", err.message);
-    res.status(500).json({ success: false, message: err.message });
+    res.status(400).json({ success: false, message: err.message });
   }
 };
 
 // POST /api/candidates/:id/archive
 export const archiveCandidate = async (req, res) => {
   try {
-    const { operator, operatorRole, reason } = req.body;
+    const { reason } = req.body;
     if (!reason || !reason.trim()) {
       return res.status(400).json({
         success: false,
@@ -356,8 +410,8 @@ export const archiveCandidate = async (req, res) => {
     }
 
     const previousStatus = candidate.status;
-    const resolvedOperator = req.user?.name || operator || "Nilesh Sahu";
-    const resolvedRole = req.user?.role || operatorRole || "ADMIN";
+    const resolvedOperator = "Site Administrator";
+    const resolvedRole = req.user?.role || "ADMIN";
     const trimmedReason = reason.trim();
 
     candidate.status = "Archived";

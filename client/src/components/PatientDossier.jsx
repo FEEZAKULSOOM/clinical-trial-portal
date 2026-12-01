@@ -51,7 +51,7 @@ export default function PatientDossier({
 
   if (!patient) {
     return (
-      <div className="col-span-12 lg:col-span-4 bg-[#FFFFFF] p-6 rounded-[2px] border border-[#E8E0D4] flex items-center justify-center text-xs text-[#9E9484]">
+      <div className="col-span-12 lg:col-span-4 bg-[#FFFFFF] p-6 rounded-[2px] border border-[#E8E0D4] flex items-center justify-center text-xs text-[#786E5E]">
         Select a candidate to view dossier
       </div>
     );
@@ -64,7 +64,8 @@ export default function PatientDossier({
   const isTelemetryStale =
     patient.telemetryConnected === false ||
     (telemetryAgeMs !== null && telemetryAgeMs > 15 * 60 * 1000) ||
-    String(patient.lastUpdated || "").toLowerCase().includes("hours");
+    String(patient.lastUpdated || "").toLowerCase().includes("hours") ||
+    String(patient.vitals?.status || "").toUpperCase().includes("DEMO");
 
   const updatedLabel = hasValidDate
     ? parsedDate.toLocaleString([], {
@@ -80,7 +81,7 @@ export default function PatientDossier({
     setTargetStatus(status);
     setSigReason(
       status === "Active"
-        ? "Eligibility criteria and recorded values reviewed for Phase II progression."
+        ? "Eligibility criteria and recorded oncology values reviewed for cohort progression."
         : "Placed on hold pending further review."
     );
     setSigModalOpen(true);
@@ -103,8 +104,8 @@ export default function PatientDossier({
   };
 
   const checklistItems = [
-    { key: "ageVerified", label: "Age 18–75 verified" },
-    { key: "biomarkerVerified", label: "Biomarker result recorded (EGFR or HER2)" },
+    { key: "ageVerified", label: "Age 18–90 verified" },
+    { key: "biomarkerVerified", label: "Oncology biomarker panel recorded (HER2 / EGFR / PD-L1)" },
     { key: "priorTherapyCompleted", label: "Prior standard therapy completed" },
     { key: "noBrainMetastases", label: "No active brain metastases" },
   ];
@@ -115,10 +116,12 @@ export default function PatientDossier({
         {
           id: "current-state",
           summary: `Current status: ${patient.status || "Screening"}`,
-          actor: patient.reviewer || patient.owner || "Study record",
+          actor: "Principal Investigator",
           timestamp: updatedLabel,
         },
       ];
+
+  const biomarkers = patient.biomarkers || {};
 
   return (
     <div className="w-full bg-[#FFFFFF] p-4 sm:p-5 rounded-[2px] border border-[#E8E0D4] flex flex-col justify-between sticky top-20 max-h-[calc(100vh-5.5rem)] overflow-y-auto space-y-5 sm:space-y-6">
@@ -136,23 +139,56 @@ export default function PatientDossier({
 
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-[2px] bg-[#E8E0D4] flex items-center justify-center font-bold text-sm sm:text-base text-[#1C1917] border border-[#D96538]/30 shrink-0">
-              {patient.name.slice(0, 2).toUpperCase()}
+              {(patient.name || "CA").slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
               <h4 className="font-bold text-sm text-[#1C1917] truncate">
-                {patient.name}, {patient.age} yrs
+                {patient.name || "Candidate"}, {patient.age} yrs
               </h4>
-              <span className="text-xs text-[#9E9484] font-mono block truncate">
-                ID: {patient.patientId} · {patient.cohort || "Cohort B-1"}
+              <span className="text-xs text-[#786E5E] font-mono block truncate">
+                ID: {patient.patientId} · {patient.cohort || "Cohort B-1: Solid Tumors (50mg)"}
               </span>
               <span className="text-[11px] text-[#D96538] font-medium block mt-0.5 truncate">
                 {patient.indication}
+              </span>
+              <span className="text-[10px] font-mono text-[#786E5E] block mt-0.5">
+                Owner: Principal Investigator
               </span>
             </div>
           </div>
         </div>
 
-        {/* 2. Eligibility Evidence */}
+        {/* 2. Oncology Biomarkers */}
+        <div className="bg-[#FAF7F2] p-3 rounded-[2px] border border-[#E8E0D4] space-y-2 text-xs font-mono">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#786E5E]">
+              Oncology Biomarkers
+            </span>
+            <span className="text-[10px] font-bold text-[#1C1917]">
+              {biomarkers.cancerStage || "Stage II"}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
+              <span className="text-[10px] text-[#786E5E] block">HER2 Status</span>
+              <strong className="text-[#1C1917]">{biomarkers.her2Status || "Negative"}</strong>
+            </div>
+            <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
+              <span className="text-[10px] text-[#786E5E] block">EGFR Mutation</span>
+              <strong className="text-[#1C1917]">{biomarkers.egfrMutation || "No"}</strong>
+            </div>
+            <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
+              <span className="text-[10px] text-[#786E5E] block">PD-L1 (%)</span>
+              <strong className="text-[#1C1917]">{biomarkers.pdl1Percent ?? 0}%</strong>
+            </div>
+            <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
+              <span className="text-[10px] text-[#786E5E] block">ECOG Status</span>
+              <strong className="text-[#1C1917]">{biomarkers.ecogStatus ?? 0}</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Eligibility Evidence */}
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917] mb-3">
             Eligibility evidence
@@ -167,7 +203,7 @@ export default function PatientDossier({
                     key={item.key}
                     type="button"
                     onClick={() => onToggleChecklist && onToggleChecklist(item.key)}
-                    className="w-full flex items-center gap-2.5 cursor-pointer text-xs text-left group select-none focus:outline-none focus:ring-2 focus:ring-[#D96538] rounded-[2px]"
+                    className="w-full flex items-center gap-2.5 cursor-pointer text-xs text-left group select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                   >
                     <div
                       className={`w-4 h-4 rounded-[2px] border flex items-center justify-center transition-colors shrink-0 ${
@@ -205,7 +241,7 @@ export default function PatientDossier({
           </div>
         </div>
 
-        {/* 3. Vitals & Telemetry */}
+        {/* 4. Simulated Vitals & ECG (DEMO DATA) */}
         <div className="bg-[#FAF7F2] p-3.5 sm:p-4 rounded-[2px] border border-[#E8E0D4] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex items-center gap-2">
@@ -215,29 +251,21 @@ export default function PatientDossier({
                 }`}
               />
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#786E5E]">
-                Vitals · {patient.vitals?.source || "Simulated feed (Lead II)"}
+                Vitals &amp; ECG · DEMO DATA
               </span>
             </div>
-            <span
-              className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-[2px] ${
-                isTelemetryStale
-                  ? "bg-[#C58B39]/15 text-[#8A5A12] border border-[#C58B39]/40"
-                  : "text-[#477955] bg-[#477955]/10"
-              }`}
-            >
-              {isTelemetryStale ? "STALE / SIMULATED" : "RECORDED"}
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[2px] bg-[#C58B39]/15 text-[#8A5A12] border border-[#C58B39]/40">
+              DEMO DATA
             </span>
           </div>
 
-          {isTelemetryStale && (
-            <div className="p-2 bg-[#C58B39]/10 border border-[#C58B39]/30 rounded-[2px] text-[10px] text-[#786E5E] flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-[#8A5A12] shrink-0" />
-              <span>
-                Telemetry is simulated or older than recent live sync ({updatedLabel}). Verify live
-                measurements before acting.
-              </span>
-            </div>
-          )}
+          <div className="p-2 bg-[#C58B39]/10 border border-[#C58B39]/30 rounded-[2px] text-[10px] text-[#786E5E] flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-[#8A5A12] shrink-0" />
+            <span>
+              DEMO DATA: Simulated vitals and ECG preview ({updatedLabel}). Not live patient
+              telemetry.
+            </span>
+          </div>
 
           <div className="grid grid-cols-3 gap-2 text-center pt-1">
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
@@ -246,31 +274,31 @@ export default function PatientDossier({
                 {patient.vitals?.heartRate || 72}{" "}
                 <span className="text-[9px] sm:text-[10px] text-[#786E5E] font-normal">bpm</span>
               </span>
-              <span className="text-[9px] text-[#9E9484] font-mono block">Ref: 60–100 bpm</span>
+              <span className="text-[9px] text-[#8A5A12] font-mono block">DEMO DATA</span>
             </div>
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
               <span className="text-[10px] text-[#786E5E] block font-medium">Temp</span>
               <span className="text-xs sm:text-sm font-bold font-mono text-[#1C1917] tabular-nums">
                 {patient.vitals?.temp || "98.6°F"}
               </span>
-              <span className="text-[9px] text-[#9E9484] font-mono block">Ref: 97.8–99.1°F</span>
+              <span className="text-[9px] text-[#8A5A12] font-mono block">DEMO DATA</span>
             </div>
             <div className="bg-white p-2 rounded-[2px] border border-[#E8E0D4]">
               <span className="text-[10px] text-[#786E5E] block font-medium">BP</span>
               <span className="text-xs sm:text-sm font-bold font-mono text-[#1C1917] tabular-nums">
                 {patient.vitals?.bp || "120/80"}
               </span>
-              <span className="text-[9px] text-[#9E9484] font-mono block">mmHg · &lt;130/85</span>
+              <span className="text-[9px] text-[#8A5A12] font-mono block">DEMO DATA</span>
             </div>
           </div>
 
           <div className="text-[10px] font-mono text-[#786E5E] flex items-center justify-between pt-0.5">
             <span>Recorded: {updatedLabel}</span>
-            <span>Source: {patient.vitals?.source || "Simulated stream"}</span>
+            <span>Source: DEMO DATA</span>
           </div>
         </div>
 
-        {/* 4. Record History */}
+        {/* 5. Record History */}
         <div className="space-y-2">
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
             Record history
@@ -283,7 +311,7 @@ export default function PatientDossier({
               >
                 <span className="font-semibold text-[#1C1917]">{entry.summary}</span>
                 <span className="text-[10px] font-mono text-[#786E5E]">
-                  {entry.actor} · {entry.timestamp}
+                  Principal Investigator · {entry.timestamp}
                 </span>
               </div>
             ))}
@@ -304,7 +332,7 @@ export default function PatientDossier({
                 <button
                   type="button"
                   onClick={() => handleOpenSigModal("Pending")}
-                  className="bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shrink-0"
+                  className="bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   Set Pending
                 </button>
@@ -314,14 +342,14 @@ export default function PatientDossier({
                 <button
                   type="button"
                   onClick={() => handleOpenSigModal("Active")}
-                  className="flex-1 bg-[#D96538] hover:bg-[#C2542B] text-white py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shadow-sm truncate"
+                  className="flex-1 bg-[#D96538] hover:bg-[#C2542B] text-white py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shadow-sm truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1917]"
                 >
                   Mark Active
                 </button>
                 <button
                   type="button"
                   onClick={() => handleOpenSigModal("Pending")}
-                  className="bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shrink-0"
+                  className="bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   Set Pending
                 </button>
@@ -330,7 +358,7 @@ export default function PatientDossier({
           </div>
         ) : (
           <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] text-[10px] font-mono text-[#786E5E] text-center rounded-[2px]">
-            Investigator role is required to change candidate status.
+            Principal Investigator role is required to change candidate status.
           </div>
         )}
 
@@ -338,7 +366,7 @@ export default function PatientDossier({
           type="button"
           onClick={() => setPrintModalOpen(true)}
           disabled={!patient}
-          className="w-full bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+          className="w-full bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] border border-[#E8E0D4] py-2 px-3 rounded-[2px] text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
         >
           <Printer className="w-3.5 h-3.5 text-[#D96538]" />
           <span>Print dossier</span>
@@ -359,7 +387,8 @@ export default function PatientDossier({
               <button
                 type="button"
                 onClick={() => setSigModalOpen(false)}
-                className="text-[#9E9484] hover:text-[#1C1917]"
+                aria-label="Close status modal"
+                className="text-[#786E5E] hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -368,13 +397,13 @@ export default function PatientDossier({
             <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] text-xs space-y-1 font-mono">
               <div>
                 Candidate ID: <strong className="text-[#1C1917]">{patient.patientId}</strong> (
-                {patient.name})
+                {patient.name || "Candidate"})
               </div>
               <div>
                 New status: <span className="text-[#477955] font-bold">{targetStatus}</span>
               </div>
               <div>
-                Signer: <span className="text-[#1C1917]">{activeUser?.name || "Investigator"}</span>
+                Role: <span className="text-[#1C1917]">Principal Investigator</span>
               </div>
               <div>
                 Meaning: <span className="text-[#1C1917]">Investigator status decision</span>
@@ -387,14 +416,18 @@ export default function PatientDossier({
 
             <form onSubmit={handleCommitStatus} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider mb-1 font-mono">
+                <label
+                  htmlFor="dossier-status-reason"
+                  className="block text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider mb-1 font-mono"
+                >
                   Reason for update (required)
                 </label>
                 <textarea
+                  id="dossier-status-reason"
                   rows={3}
                   value={sigReason}
                   onChange={(e) => setSigReason(e.target.value)}
-                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   required
                 />
               </div>
@@ -403,14 +436,14 @@ export default function PatientDossier({
                 <button
                   type="button"
                   onClick={() => setSigModalOpen(false)}
-                  className="px-3 py-2 text-xs text-[#786E5E] hover:text-[#1C1917]"
+                  className="px-3 py-2 text-xs text-[#786E5E] hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50"
+                  className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   {isSubmitting ? "Saving..." : "Save status"}
                 </button>
@@ -473,7 +506,7 @@ export default function PatientDossier({
               <button
                 type="button"
                 onClick={() => setPrintModalOpen(false)}
-                className="text-[#9E9484] hover:text-[#1C1917] print:hidden p-1.5 transition-colors rounded-[2px] hover:bg-[#FAF7F2] shrink-0"
+                className="text-[#786E5E] hover:text-[#1C1917] print:hidden p-1.5 transition-colors rounded-[2px] hover:bg-[#FAF7F2] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
@@ -486,9 +519,9 @@ export default function PatientDossier({
                 <strong className="text-[#1C1917] text-xs sm:text-sm">{patient.patientId}</strong>
               </div>
               <div>
-                <span className="text-[10px] text-[#786E5E] uppercase block">Name</span>
+                <span className="text-[10px] text-[#786E5E] uppercase block">Label</span>
                 <strong className="text-[#1C1917] text-xs sm:text-sm font-sans">
-                  {patient.name}
+                  {patient.name || "Candidate"}
                 </strong>
               </div>
               <div>
@@ -498,7 +531,7 @@ export default function PatientDossier({
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-[#786E0D] uppercase block">Cohort / Status</span>
+                <span className="text-[10px] text-[#786E5E] uppercase block">Cohort / Status</span>
                 <span className="text-[#1C1917] font-bold">
                   {patient.cohort || "Cohort B-1"} · {patient.status}
                 </span>
@@ -507,25 +540,37 @@ export default function PatientDossier({
 
             <div className="space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#786E5E]">
-                Biomarkers &amp; Vitals
+                Oncology Biomarkers &amp; DEMO DATA Vitals
               </h3>
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-3 text-xs">
-                <div className="p-2.5 sm:p-3 border border-[#E8E0D4] rounded-[2px]">
-                  <span className="text-[10px] text-[#786E5E] uppercase block">HbA1c</span>
-                  <span className="text-sm sm:text-base font-bold font-mono text-[#1C1917] tabular-nums">
-                    {patient.biomarkers?.hba1c ?? 72}%
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs font-mono">
+                <div className="p-2.5 border border-[#E8E0D4] rounded-[2px]">
+                  <span className="text-[10px] text-[#786E5E] uppercase block">HER2</span>
+                  <span className="text-xs font-bold text-[#1C1917]">
+                    {biomarkers.her2Status || "Negative"}
                   </span>
                 </div>
-                <div className="p-2.5 sm:p-3 border border-[#E8E0D4] rounded-[2px]">
-                  <span className="text-[10px] text-[#786E5E] uppercase block">Glucose</span>
-                  <span className="text-sm sm:text-base font-bold font-mono text-[#1C1917] tabular-nums">
-                    {patient.biomarkers?.glucose ?? 95} mg/dL
+                <div className="p-2.5 border border-[#E8E0D4] rounded-[2px]">
+                  <span className="text-[10px] text-[#786E5E] uppercase block">EGFR Mut.</span>
+                  <span className="text-xs font-bold text-[#1C1917]">
+                    {biomarkers.egfrMutation || "No"}
                   </span>
                 </div>
-                <div className="p-2.5 sm:p-3 border border-[#E8E0D4] rounded-[2px]">
-                  <span className="text-[10px] text-[#786E5E] uppercase block">EGFR</span>
-                  <span className="text-sm sm:text-base font-bold font-mono text-[#1C1917] tabular-nums">
-                    {patient.biomarkers?.egfr ?? 80}
+                <div className="p-2.5 border border-[#E8E0D4] rounded-[2px]">
+                  <span className="text-[10px] text-[#786E5E] uppercase block">PD-L1</span>
+                  <span className="text-xs font-bold text-[#1C1917]">
+                    {biomarkers.pdl1Percent ?? 0}%
+                  </span>
+                </div>
+                <div className="p-2.5 border border-[#E8E0D4] rounded-[2px]">
+                  <span className="text-[10px] text-[#786E5E] uppercase block">ECOG</span>
+                  <span className="text-xs font-bold text-[#1C1917]">
+                    {biomarkers.ecogStatus ?? 0}
+                  </span>
+                </div>
+                <div className="p-2.5 border border-[#E8E0D4] rounded-[2px]">
+                  <span className="text-[10px] text-[#786E5E] uppercase block">Stage</span>
+                  <span className="text-xs font-bold text-[#1C1917]">
+                    {biomarkers.cancerStage || "Stage II"}
                   </span>
                 </div>
               </div>
@@ -550,10 +595,10 @@ export default function PatientDossier({
             <div className="pt-3 sm:pt-4 border-t border-[#E8E0D4] grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6 text-xs">
               <div>
                 <span className="text-[10px] text-[#786E5E] uppercase block">
-                  Signer &amp; Meaning
+                  Role &amp; Meaning
                 </span>
                 <div className="mt-2 border-b border-[#1C1917]/30 pb-1 font-mono text-[11px]">
-                  {activeUser?.name || "Investigator"} · Status review
+                  Principal Investigator · Status review
                 </div>
               </div>
               <div>
@@ -570,14 +615,14 @@ export default function PatientDossier({
               <button
                 type="button"
                 onClick={() => setPrintModalOpen(false)}
-                className="px-3.5 py-2 text-xs text-[#786E5E] hover:text-[#1C1917] font-semibold transition-colors"
+                className="px-3.5 py-2 text-xs text-[#786E5E] hover:text-[#1C1917] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
               >
                 Close
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
+                className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print</span>

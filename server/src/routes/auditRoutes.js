@@ -5,16 +5,18 @@ import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Export route MUST sit above /:id routes
-router.get("/export", protect, authorize("AUDITOR", "ADMIN"), exportAuditLogsCSV);
+// Export route MUST sit above /:id routes (Compliance Officer only)
+router.get("/export", protect, authorize("AUDITOR"), exportAuditLogsCSV);
 
-// GET /api/audit-logs
-router.get("/", protect, authorize("AUDITOR", "ADMIN"), async (req, res) => {
+// GET /api/audit-logs (Compliance Officer only)
+router.get("/", protect, authorize("AUDITOR"), async (req, res) => {
   try {
-    const { action, operator } = req.query;
+    const { action, operator, operatorRole, targetId } = req.query;
     const filter = {};
-    if (action) filter.action = action;
+    if (action && action !== "ALL") filter.action = action;
     if (operator) filter.operator = operator;
+    if (operatorRole) filter.operatorRole = operatorRole;
+    if (targetId) filter.targetId = targetId;
 
     const logs = await AuditLog.find(filter).sort({ timestamp: -1 });
     res.status(200).json({ success: true, count: logs.length, data: logs });

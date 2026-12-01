@@ -43,7 +43,7 @@ export default function DashboardPage() {
       if (err.status === 401) {
         setSession(null);
       } else if (err.status === 403) {
-        setFetchError("Investigator access is required to view candidate records.");
+        setFetchError("Principal Investigator access is required to view candidate records.");
       } else {
         setFetchError(err.message || "Unable to load candidates.");
       }
@@ -85,8 +85,8 @@ export default function DashboardPage() {
         method: "PATCH",
         body: JSON.stringify({
           status: newStatus,
-          operator: session?.name,
-          operatorRole: session?.role,
+          operator: "Principal Investigator",
+          operatorRole: session?.role || "INVESTIGATOR",
           reason: reason || "Manual protocol review gate",
         }),
       });
@@ -97,7 +97,7 @@ export default function DashboardPage() {
     } catch (err) {
       setMutationError(
         err.status === 403
-          ? err.message || "Investigator role is required to update candidate status."
+          ? err.message || "Principal Investigator role is required to update candidate status."
           : err.message || "Could not update candidate status."
       );
     }
@@ -115,7 +115,7 @@ export default function DashboardPage() {
         body: JSON.stringify({
           key,
           value: nextVal,
-          operator: session?.name,
+          operator: "Principal Investigator",
         }),
       });
       if (result.success && result.data) {
@@ -127,17 +127,23 @@ export default function DashboardPage() {
     } catch (err) {
       setMutationError(
         err.status === 403
-          ? err.message || "Investigator role is required to update eligibility checks."
+          ? err.message || "Principal Investigator role is required to update eligibility checks."
           : err.message || "Could not update eligibility check."
       );
     }
   };
 
-  const filteredCandidates = candidates.filter(
-    (c) =>
-      c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.patientId?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredCandidates = candidates.filter((c) => {
+    if (!normalizedQuery) return true;
+    return (
+      c.name?.toLowerCase().includes(normalizedQuery) ||
+      c.patientId?.toLowerCase().includes(normalizedQuery) ||
+      c.indication?.toLowerCase().includes(normalizedQuery) ||
+      c.cohort?.toLowerCase().includes(normalizedQuery) ||
+      c.biomarkers?.cancerStage?.toLowerCase().includes(normalizedQuery)
+    );
+  });
 
   const isAuthenticated = mounted && Boolean(session);
 
@@ -146,7 +152,7 @@ export default function DashboardPage() {
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
 
       {!isAuthenticated ? (
-        <main className="flex-1  p-4 sm:p-8 flex items-center justify-center">
+        <main className="flex-1 p-4 sm:p-8 flex items-center justify-center">
           <div className="max-w-md w-full bg-white border border-[#E8E0D4] p-6 sm:p-8 text-center space-y-4 rounded-[2px] shadow-sm">
             <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E8E0D4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
               <Lock className="w-6 h-6" />
@@ -155,7 +161,7 @@ export default function DashboardPage() {
               Sign in to view candidates
             </h1>
             <p className="text-xs text-[#786E5E] leading-relaxed">
-              Sign in with an investigator account to review candidate records, eligibility
+              Sign in with a Principal Investigator account to review candidate records, eligibility
               checks, and status updates.
             </p>
             <Link

@@ -1,4 +1,16 @@
 import jwt from "jsonwebtoken";
+import { logAuditEvent } from "../utils/auditLogger.js";
+
+const ROLE_LABELS = {
+  INVESTIGATOR: "Principal Investigator",
+  ADMIN: "Site Administrator",
+  AUDITOR: "Compliance Officer",
+};
+
+export const getRoleLabel = (role) => {
+  const upper = String(role || "").toUpperCase();
+  return ROLE_LABELS[upper] || upper || "Principal Investigator";
+};
 
 const getJwtSecret = () => {
   if (process.env.JWT_SECRET) {
@@ -13,7 +25,6 @@ const getJwtSecret = () => {
 export const protect = async (req, res, next) => {
   let token;
 
-  // Read token from HTTP-only cookie or Authorization header
   if (req.cookies?.aura_token && req.cookies.aura_token !== "none") {
     token = req.cookies.aura_token;
   } else if (req.headers.authorization?.startsWith("Bearer")) {
@@ -29,7 +40,12 @@ export const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, getJwtSecret());
-    req.user = decoded;
+    const normalizedRole = String(decoded.role || "").toUpperCase();
+    req.user = {
+      ...decoded,
+      role: normalizedRole,
+      operatorLabel: getRoleLabel(normalizedRole),
+    };
     next();
   } catch (err) {
     return res.status(401).json({
@@ -39,16 +55,35 @@ export const protect = async (req, res, next) => {
   }
 };
 
-// Restrict route access to specific roles
 export const authorize = (...roles) => {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      const requiredRoles = roles.join(" or ");
+  const allowedUpper = roles.map((r) => String(r).toUpperCase());
+
+  return async (req, res, next) => {
+    const currentRole = String(req.user?.role || "").toUpperCase();
+    const currentLabel = getRoleLabel(currentRole);
+
+    if (!req.user || !allowedUpper.includes(currentRole)) {
+      const requiredLabels = allowedUpper.map(getRoleLabel).join(" or ");
+      try {
+        await logAuditEvent({
+          operator: currentLabel,
+          operatorRole: currentRole || "SYSTEM",
+          action: "ACCESS_DENIED_403",
+          targetId: req.params?.id || req.originalUrl || "API_ROUTE",
+          previousValue: `Role:${currentLabel}`,
+          newValue: `Required:${requiredLabels}`,
+          reason: `Blocked ${currentLabel} from ${req.method} ${req.originalUrl}`,
+        });
+      } catch {
+        // Do not block the 403 response if audit logging encounters a transient error
+      }
+
       return res.status(403).json({
         success: false,
-        message: `Access requires ${requiredRoles} role (${req.user?.role || "signed-out"} currently active).`,
+        message: `403 Forbidden: Access requires ${requiredLabels} (${currentLabel} currently active).`,
       });
     }
+
     next();
   };
 };

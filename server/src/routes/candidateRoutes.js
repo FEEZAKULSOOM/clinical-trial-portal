@@ -12,14 +12,14 @@ import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Public intake endpoint for candidate pre-qualification
+// Public intake endpoint for candidate pre-screening
 router.post("/screen", screenAndRegister);
 
 // Protected clinical workstation routes
 router.get("/", protect, authorize("INVESTIGATOR", "ADMIN", "AUDITOR"), getCandidates);
 router.get("/:id", protect, authorize("INVESTIGATOR", "ADMIN", "AUDITOR"), getCandidateById);
-router.patch("/:id/status", protect, authorize("INVESTIGATOR", "ADMIN"), updateCandidateStatus);
-router.patch("/:id/checklist", protect, authorize("INVESTIGATOR", "ADMIN"), toggleChecklistCriteria);
+router.patch("/:id/status", protect, authorize("INVESTIGATOR"), updateCandidateStatus);
+router.patch("/:id/checklist", protect, authorize("INVESTIGATOR"), toggleChecklistCriteria);
 router.patch("/:id/reassign-cohort", protect, authorize("ADMIN"), reassignCohort);
 router.post("/:id/archive", protect, authorize("ADMIN"), archiveCandidate);
 

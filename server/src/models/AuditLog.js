@@ -10,10 +10,12 @@ const auditLogSchema = new mongoose.Schema(
     operator: {
       type: String,
       required: true,
+      default: "Principal Investigator",
     },
     operatorRole: {
       type: String,
-      default: "Principal Investigator",
+      enum: ["INVESTIGATOR", "ADMIN", "AUDITOR", "SYSTEM"],
+      default: "INVESTIGATOR",
     },
     action: {
       type: String,
@@ -35,6 +37,10 @@ const auditLogSchema = new mongoose.Schema(
     reason: {
       type: String,
       required: true,
+    },
+    prevHash: {
+      type: String,
+      default: "GENESIS",
     },
     hashDigest: {
       type: String,

@@ -7,7 +7,6 @@ export const exportAuditLogsCSV = async (req, res) => {
   try {
     const logs = await AuditLog.find().sort({ timestamp: -1 });
 
-    // Define CSV Headers
     const headers = [
       "Timestamp",
       "Operator",
@@ -20,7 +19,6 @@ export const exportAuditLogsCSV = async (req, res) => {
       "Digest",
     ];
 
-    // Build CSV Content rows
     const rows = logs.map((log) => [
       `"${new Date(log.timestamp).toISOString()}"`,
       `"${log.operator || "SYSTEM"}"`,

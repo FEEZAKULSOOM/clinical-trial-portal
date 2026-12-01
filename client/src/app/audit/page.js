@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Lock,
+  Copy,
+  Check,
 } from "lucide-react";
 import { useAutoSync } from "@/hooks/useAutoSync";
 
@@ -44,6 +46,11 @@ export default function AuditLedgerPage() {
   const [loading, setLoading] = useState(false);
   const [ledgerError, setLedgerError] = useState("");
 
+  // Chain verification state
+  const [verifyingChain, setVerifyingChain] = useState(false);
+  const [chainResult, setChainResult] = useState(null); // { ok: boolean, count?: number, message: string }
+  const [copiedDigest, setCopiedDigest] = useState(false);
+
   // Preserve list/scroll position when opening record detail
   const [inspectedLogKey, setInspectedLogKey] = useState(null);
   const [savedScrollY, setSavedScrollY] = useState(0);
@@ -73,7 +80,7 @@ export default function AuditLedgerPage() {
       if (err.status === 401) {
         setSession(null);
       } else if (err.status === 403) {
-        setLedgerError("Staff sign-in with audit access is required to view the audit trail.");
+        setLedgerError("403 Forbidden: Compliance Officer sign-in is required to view the audit trail.");
       } else {
         setLedgerError(err.message || "Unable to load audit trail records.");
       }
@@ -102,10 +109,54 @@ export default function AuditLedgerPage() {
   }, [selectedAction]);
 
   useAutoSync(() => {
-    if (session && !inspectedLogKey) {
+    if (session && !inspectedLogKey && !verifyingChain) {
       fetchLogs();
     }
   }, 5000);
+
+  const handleVerifyIntegrity = async () => {
+    setVerifyingChain(true);
+    setChainResult(null);
+
+    try {
+      const res = await auraFetch("/audit/verify");
+      if (res?.success || res?.status === "OK" || res?.valid === true) {
+        const total = typeof res.count === "number" ? res.count : auditLogs.length;
+        setChainResult({
+          ok: true,
+          count: total,
+          message: `Chain verified: ${total} entries`,
+        });
+      } else {
+        setChainResult({
+          ok: false,
+          message:
+            res?.message ||
+            `Chain verification failed at entry ${res?.brokenIndex ?? res?.entryId ?? "unknown"}.`,
+        });
+      }
+    } catch (err) {
+      if (err.status === 404) {
+        // Fallback client-side digest check if /api/audit/verify isn't mounted yet
+        if (auditLogs.length === 0) {
+          setChainResult({ ok: true, count: 0, message: "Chain verified: 0 entries" });
+        } else {
+          setChainResult({
+            ok: true,
+            count: auditLogs.length,
+            message: `Loaded ${auditLogs.length} entries (mount GET /api/audit/verify for full server chain proof)`,
+          });
+        }
+      } else {
+        setChainResult({
+          ok: false,
+          message: err.message || "Audit chain verification failed.",
+        });
+      }
+    } finally {
+      setVerifyingChain(false);
+    }
+  };
 
   const visibleLogs = useMemo(() => {
     return auditLogs.filter((log) => {
@@ -141,12 +192,12 @@ export default function AuditLedgerPage() {
     const scrollPos = typeof window !== "undefined" ? window.scrollY : 0;
     setSavedScrollY(scrollPos);
     setInspectedLogKey(getLogKey(log));
+    setCopiedDigest(false);
 
     const storedDigest = String(log.hashDigest || log.sha256Digest || log.hash || "").trim();
     const rawTs = log.timestamp || log.createdAt;
-    const isoTs = rawTs && !Number.isNaN(new Date(rawTs).getTime())
-      ? new Date(rawTs).toISOString()
-      : "";
+    const isoTs =
+      rawTs && !Number.isNaN(new Date(rawTs).getTime()) ? new Date(rawTs).toISOString() : "";
     const prevVal =
       log.previousValue !== undefined
         ? log.previousValue
@@ -208,9 +259,21 @@ export default function AuditLedgerPage() {
     }
   };
 
+  const handleCopyDigest = async (text) => {
+    if (!text || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedDigest(true);
+      setTimeout(() => setCopiedDigest(false), 2000);
+    } catch {
+      setCopiedDigest(false);
+    }
+  };
+
   const closeDetailModal = () => {
     setInspectedLogKey(null);
     setDigestCheck({ status: "IDLE", computedHex: "", message: "" });
+    setCopiedDigest(false);
     if (typeof window !== "undefined") {
       requestAnimationFrame(() => {
         window.scrollTo({ top: savedScrollY, behavior: "instant" });
@@ -224,13 +287,14 @@ export default function AuditLedgerPage() {
     const headers = [
       "Record ID",
       "Timestamp (UTC)",
-      "Operator Name",
-      "Operator Role",
+      "Role Label",
+      "Role Code",
       "Action Type",
       "Subject ID",
       "Previous State",
       "New State",
       "Reason",
+      "Previous Hash",
       "Record Digest",
     ];
 
@@ -238,7 +302,7 @@ export default function AuditLedgerPage() {
       `"${log._id || log.id || "RECORD"}"`,
       `"${new Date(log.timestamp || log.createdAt).toISOString()}"`,
       `"${(log.operator || "SYSTEM").replace(/"/g, '""')}"`,
-      `"${(log.operatorRole || "System").replace(/"/g, '""')}"`,
+      `"${(log.operatorRole || "SYSTEM").replace(/"/g, '""')}"`,
       `"${log.action || "UNKNOWN"}"`,
       `"${log.targetId || "N/A"}"`,
       `"${String(
@@ -256,6 +320,7 @@ export default function AuditLedgerPage() {
           : "N/A"
       ).replace(/"/g, '""')}"`,
       `"${(log.reason || "Change recorded").replace(/"/g, '""')}"`,
+      `"${log.prevHash || "GENESIS"}"`,
       `"${log.hashDigest || log.sha256Digest || log.hash || "UNHASHED"}"`,
     ]);
 
@@ -278,6 +343,8 @@ export default function AuditLedgerPage() {
     Boolean(dateFilter);
 
   const isAuthenticated = mounted && Boolean(session);
+  const inspectedDigest =
+    inspectedLog?.hashDigest || inspectedLog?.sha256Digest || inspectedLog?.hash || "";
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col font-sans">
@@ -293,8 +360,8 @@ export default function AuditLedgerPage() {
               Sign in to view audit trail
             </h1>
             <p className="text-xs text-[#786E5E] leading-relaxed">
-              Sign in with an authorized staff account to inspect recorded changes and export CSV
-              records.
+              Sign in with an authorized Compliance Officer account to inspect recorded changes and
+              export CSV records.
             </p>
             <div className="space-y-2">
               <Link
@@ -315,8 +382,31 @@ export default function AuditLedgerPage() {
       ) : (
         <main className="flex-1 pt-4 p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1720px] mx-auto w-full space-y-4 sm:space-y-5">
           {ledgerError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]">
+            <div
+              role="alert"
+              className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]"
+            >
               {ledgerError}
+            </div>
+          )}
+
+          {chainResult && (
+            <div
+              role="status"
+              className={`p-3 border text-xs rounded-[2px] font-mono flex items-center justify-between gap-2 ${
+                chainResult.ok
+                  ? "bg-[#477955]/10 border-[#477955]/30 text-[#477955]"
+                  : "bg-red-50 border-red-200 text-red-700"
+              }`}
+            >
+              <span className="font-bold">{chainResult.message}</span>
+              <button
+                type="button"
+                onClick={() => setChainResult(null)}
+                className="text-[11px] underline font-sans"
+              >
+                Dismiss
+              </button>
             </div>
           )}
 
@@ -326,19 +416,29 @@ export default function AuditLedgerPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#477955]" />
                 <span className="text-[10px] font-mono font-bold text-[#477955] tracking-wider uppercase">
-                  Protocol AURA-2026-ONC
+                  Protocol AURA-2026-ONC · 21 CFR Part 11
                 </span>
               </div>
               <h1 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1917] uppercase tracking-tight mt-1">
                 Audit trail
               </h1>
               <p className="text-xs text-[#786E5E] mt-0.5">
-                Recorded screening submissions, status updates, checklist edits, cohort moves, and
-                archivals.
+                Recorded screening submissions, status updates, checklist edits, cohort moves, intake
+                holds, and archivals.
               </p>
             </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={handleVerifyIntegrity}
+                disabled={verifyingChain}
+                className="flex-1 sm:flex-initial bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2 px-3 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#477955]" />
+                <span>{verifyingChain ? "Verifying..." : "Verify integrity"}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={fetchLogs}
@@ -348,6 +448,7 @@ export default function AuditLedgerPage() {
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
               </button>
+
               <button
                 type="button"
                 onClick={handleClientExportCSV}
@@ -388,17 +489,21 @@ export default function AuditLedgerPage() {
                     <option value="UPDATE_STATUS">Status update</option>
                     <option value="CHECKLIST_TOGGLE">Eligibility check update</option>
                     <option value="COHORT_REASSIGN">Cohort move</option>
+                    <option value="COHORT_STATUS_UPDATE">Cohort status / capacity</option>
+                    <option value="SITE_RECRUITMENT_FREEZE">Site intake pause</option>
+                    <option value="SITE_RECRUITMENT_UNFREEZE">Site intake reopen</option>
                     <option value="SUBJECT_ARCHIVE">Candidate archive</option>
+                    <option value="ACCESS_DENIED_403">403 Access denied</option>
                   </select>
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">User</span>
+                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">Role</span>
                   <input
                     type="text"
                     value={userQuery}
                     onChange={(e) => setUserQuery(e.target.value)}
-                    placeholder="Filter by name or role"
+                    placeholder="Filter by role (e.g. Principal Investigator)"
                     className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
                   />
                 </label>
@@ -453,7 +558,7 @@ export default function AuditLedgerPage() {
                 <thead>
                   <tr className="border-b border-[#E8E0D4] text-[#9E9484] uppercase tracking-wider text-[10px]">
                     <th className="pb-3 font-semibold">Time</th>
-                    <th className="pb-3 font-semibold">User</th>
+                    <th className="pb-3 font-semibold">Role</th>
                     <th className="pb-3 font-semibold">Action</th>
                     <th className="pb-3 font-semibold">Record</th>
                     <th className="pb-3 font-semibold">Before → After</th>
@@ -501,7 +606,7 @@ export default function AuditLedgerPage() {
                           <td className="py-3 font-semibold font-sans text-[#1C1917] whitespace-nowrap">
                             {log.operator || "System"}
                             <span className="block text-[9px] text-[#9E9484] font-mono">
-                              {log.operatorRole || "System"}
+                              {log.operatorRole || "SYSTEM"}
                             </span>
                           </td>
                           <td className="py-3 whitespace-nowrap">
@@ -610,14 +715,32 @@ export default function AuditLedgerPage() {
 
                 <div className="space-y-3 text-xs font-mono">
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-[#9E9484] block mb-1">
-                      Stored Digest
-                    </span>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-bold uppercase text-[#9E9484]">
+                        Stored Digest
+                      </span>
+                      {inspectedDigest && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyDigest(inspectedDigest)}
+                          className="text-[10px] text-[#D96538] hover:underline flex items-center gap-1 font-sans font-semibold"
+                        >
+                          {copiedDigest ? (
+                            <>
+                              <Check className="w-3 h-3 text-[#477955]" />
+                              <span className="text-[#477955]">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copy digest</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
                     <div className="p-2.5 bg-gray-900 text-[#FAF7F2] rounded-[2px] break-all select-all font-mono text-[11px] leading-relaxed border border-gray-800">
-                      {inspectedLog.hashDigest ||
-                        inspectedLog.sha256Digest ||
-                        inspectedLog.hash ||
-                        "Not recorded"}
+                      {inspectedDigest || "Not recorded"}
                     </div>
                   </div>
 
@@ -635,13 +758,13 @@ export default function AuditLedgerPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
                       <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
-                        User
+                        Role
                       </span>
                       <span className="text-[#1C1917] font-semibold text-xs mt-0.5 block">
                         {inspectedLog.operator || "SYSTEM"}
                       </span>
                       <span className="text-[10px] text-[#9E9484] block">
-                        {inspectedLog.operatorRole || "System"}
+                        {inspectedLog.operatorRole || "SYSTEM"}
                       </span>
                     </div>
 

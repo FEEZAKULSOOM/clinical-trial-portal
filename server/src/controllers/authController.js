@@ -30,9 +30,9 @@ const sendTokenResponse = (user, statusCode, res) => {
   const isProduction = process.env.NODE_ENV === "production";
 
   const cookieOptions = {
-    expires: new Date(Date.now() + 8 * 60 * 60 * 1000), // 8 hours
-    httpOnly: true, // Prevents client-side script access
-    secure: isProduction, // HTTPS in production
+    expires: new Date(Date.now() + 8 * 60 * 60 * 1000),
+    httpOnly: true,
+    secure: isProduction,
     sameSite: isProduction ? "none" : "lax",
   };
 
@@ -104,7 +104,7 @@ export const getMe = async (req, res) => {
   }
 };
 
-// Seed default staff accounts if none exist
+// Seed default staff accounts if none exist using role-based titles
 export const seedDefaultUsers = async () => {
   try {
     const count = await User.countDocuments();
@@ -112,7 +112,7 @@ export const seedDefaultUsers = async () => {
       console.log("[AURA-AUTH] Seeding default staff accounts...");
       await User.create([
         {
-          name: "Dr. Aditya Raj",
+          name: "Principal Investigator",
           email: "investigator@aura.com",
           password: process.env.SEED_INVESTIGATOR_PASSWORD || "InvestigatorAura2026!",
           role: "INVESTIGATOR",
@@ -120,7 +120,7 @@ export const seedDefaultUsers = async () => {
           siteId: "US-MA-001",
         },
         {
-          name: "Nilesh Sahu",
+          name: "Site Administrator",
           email: "administrator@aura.com",
           password: process.env.SEED_ADMIN_PASSWORD || "AdministratorAura2026!",
           role: "ADMIN",
@@ -128,7 +128,7 @@ export const seedDefaultUsers = async () => {
           siteId: "US-MA-001",
         },
         {
-          name: "Gaurav",
+          name: "Compliance Officer",
           email: "auditor@aura.com",
           password: process.env.SEED_AUDITOR_PASSWORD || "AuditorAura2026!",
           role: "AUDITOR",
