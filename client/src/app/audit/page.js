@@ -48,7 +48,7 @@ export default function AuditLedgerPage() {
 
   // Chain verification state
   const [verifyingChain, setVerifyingChain] = useState(false);
-  const [chainResult, setChainResult] = useState(null); // { ok: boolean, count?: number, message: string }
+  const [chainResult, setChainResult] = useState(null);
   const [copiedDigest, setCopiedDigest] = useState(false);
 
   // Preserve list/scroll position when opening record detail
@@ -61,7 +61,7 @@ export default function AuditLedgerPage() {
   });
 
   useEffect(() => {
-    document.title = "Audit trail · AURA";
+    document.title = "Audit trail · AURA Clinical Intelligence";
   }, []);
 
   const fetchLogs = async () => {
@@ -137,7 +137,6 @@ export default function AuditLedgerPage() {
       }
     } catch (err) {
       if (err.status === 404) {
-        // Fallback client-side digest check if /api/audit/verify isn't mounted yet
         if (auditLogs.length === 0) {
           setChainResult({ ok: true, count: 0, message: "Chain verified: 0 entries" });
         } else {
@@ -352,27 +351,27 @@ export default function AuditLedgerPage() {
 
       {!isAuthenticated ? (
         <main className="flex-1 pt-4 p-4 sm:p-8 flex items-center justify-center">
-          <div className="max-w-md w-full bg-white border border-[#E8E0D4] p-6 sm:p-8 text-center space-y-4 rounded-[2px] shadow-sm">
-            <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E8E0D4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
+          <div className="max-w-md w-full bg-white border border-[#E7E5E4] p-6 sm:p-8 text-center space-y-4 rounded-[2px]">
+            <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E7E5E4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
               <Lock className="w-6 h-6" />
             </div>
             <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
               Sign in to view audit trail
             </h1>
-            <p className="text-xs text-[#786E5E] leading-relaxed">
+            <p className="text-xs text-[#57534E] leading-relaxed">
               Sign in with an authorized Compliance Officer account to inspect recorded changes and
               export CSV records.
             </p>
             <div className="space-y-2">
               <Link
                 href="/login"
-                className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider"
+                className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
               >
                 Sign in
               </Link>
               <Link
                 href="/"
-                className="w-full bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors block text-center"
+                className="w-full bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors block text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
               >
                 Back to overview
               </Link>
@@ -384,7 +383,7 @@ export default function AuditLedgerPage() {
           {ledgerError && (
             <div
               role="alert"
-              className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px]"
+              className="p-3 bg-[#FAF7F2] border border-[#D96538] text-[#D96538] text-xs rounded-[2px]"
             >
               {ledgerError}
             </div>
@@ -393,17 +392,13 @@ export default function AuditLedgerPage() {
           {chainResult && (
             <div
               role="status"
-              className={`p-3 border text-xs rounded-[2px] font-mono flex items-center justify-between gap-2 ${
-                chainResult.ok
-                  ? "bg-[#477955]/10 border-[#477955]/30 text-[#477955]"
-                  : "bg-red-50 border-red-200 text-red-700"
-              }`}
+              className="p-3 bg-[#FFFFFF] border border-[#E7E5E4] text-[#1C1917] text-xs rounded-[2px] font-mono flex items-center justify-between gap-2"
             >
               <span className="font-bold">{chainResult.message}</span>
               <button
                 type="button"
                 onClick={() => setChainResult(null)}
-                className="text-[11px] underline font-sans"
+                className="text-[11px] text-[#D96538] underline font-sans focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
               >
                 Dismiss
               </button>
@@ -411,18 +406,26 @@ export default function AuditLedgerPage() {
           )}
 
           {/* Page Banner */}
-          <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E7E5E4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#477955]" />
-                <span className="text-[10px] font-mono font-bold text-[#477955] tracking-wider uppercase">
+                <ShieldCheck className="w-4 h-4 text-[#D96538]" />
+                <span className="text-[10px] font-mono font-bold text-[#57534E] tracking-wider uppercase">
                   Protocol AURA-2026-ONC · 21 CFR Part 11
                 </span>
               </div>
-              <h1 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1917] uppercase tracking-tight mt-1">
-                Audit trail
-              </h1>
-              <p className="text-xs text-[#786E5E] mt-0.5">
+              <div className="flex flex-wrap items-baseline gap-3 mt-1">
+                <h1 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1917] uppercase tracking-tight">
+                  Audit trail
+                </h1>
+                <Link
+                  href="/security"
+                  className="text-[12px] font-medium text-[#57534E] hover:text-[#D96538] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                >
+                  Security
+                </Link>
+              </div>
+              <p className="text-xs text-[#57534E] mt-0.5">
                 Recorded screening submissions, status updates, checklist edits, cohort moves, intake
                 holds, and archivals.
               </p>
@@ -433,9 +436,9 @@ export default function AuditLedgerPage() {
                 type="button"
                 onClick={handleVerifyIntegrity}
                 disabled={verifyingChain}
-                className="flex-1 sm:flex-initial bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2 px-3 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5"
+                className="flex-1 sm:flex-initial bg-[#FAF7F2] hover:bg-[#FFFFFF] text-[#1C1917] text-xs font-semibold py-2 px-3 rounded-[2px] border border-[#E7E5E4] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#477955]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#D96538]" />
                 <span>{verifyingChain ? "Verifying..." : "Verify integrity"}</span>
               </button>
 
@@ -443,7 +446,7 @@ export default function AuditLedgerPage() {
                 type="button"
                 onClick={fetchLogs}
                 disabled={loading}
-                className="flex-1 sm:flex-initial bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2 px-3 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5"
+                className="flex-1 sm:flex-initial bg-[#FAF7F2] hover:bg-[#FFFFFF] text-[#1C1917] text-xs font-semibold py-2 px-3 rounded-[2px] border border-[#E7E5E4] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
@@ -453,7 +456,7 @@ export default function AuditLedgerPage() {
                 type="button"
                 onClick={handleClientExportCSV}
                 disabled={visibleLogs.length === 0}
-                className="flex-1 sm:flex-initial bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 shadow-sm text-center disabled:opacity-50"
+                className="flex-1 sm:flex-initial bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 text-center disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 title={
                   !hasAnyFilter
                     ? "Export all loaded audit records as CSV"
@@ -471,18 +474,18 @@ export default function AuditLedgerPage() {
           </div>
 
           {/* Ledger Table Container */}
-          <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] space-y-4">
+          <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E7E5E4] space-y-4">
             {/* Filters Bar */}
-            <div className="flex flex-col gap-3 border-b border-[#E8E0D4] pb-4">
+            <div className="flex flex-col gap-3 border-b border-[#E7E5E4] pb-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-mono uppercase text-[#9E9484] flex items-center gap-1">
+                  <span className="text-[10px] font-mono uppercase text-[#57534E] flex items-center gap-1">
                     <Filter className="w-3 h-3" /> Action
                   </span>
                   <select
                     value={selectedAction}
                     onChange={(e) => setSelectedAction(e.target.value)}
-                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                    className="bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   >
                     <option value="ALL">All actions</option>
                     <option value="PATIENT_INTAKE">Screening intake</option>
@@ -498,39 +501,39 @@ export default function AuditLedgerPage() {
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">Role</span>
+                  <span className="text-[10px] font-mono uppercase text-[#57534E]">Role</span>
                   <input
                     type="text"
                     value={userQuery}
                     onChange={(e) => setUserQuery(e.target.value)}
                     placeholder="Filter by role (e.g. Principal Investigator)"
-                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                    className="bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   />
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">Record ID</span>
+                  <span className="text-[10px] font-mono uppercase text-[#57534E]">Record ID</span>
                   <input
                     type="text"
                     value={recordQuery}
                     onChange={(e) => setRecordQuery(e.target.value)}
                     placeholder="e.g. #A-9401 or cohort-b1"
-                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                    className="bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   />
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-mono uppercase text-[#9E9484]">Date</span>
+                  <span className="text-[10px] font-mono uppercase text-[#57534E]">Date</span>
                   <input
                     type="date"
                     value={dateFilter}
                     onChange={(e) => setDateFilter(e.target.value)}
-                    className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538]"
+                    className="bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   />
                 </label>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#9E9484]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#57534E]">
                 <span>
                   Showing {visibleLogs.length} of {auditLogs.length} records · CSV exports current
                   view
@@ -544,7 +547,7 @@ export default function AuditLedgerPage() {
                       setRecordQuery("");
                       setDateFilter("");
                     }}
-                    className="text-[#D96538] font-sans font-semibold hover:underline"
+                    className="text-[#D96538] font-sans font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                   >
                     Clear filters
                   </button>
@@ -556,7 +559,7 @@ export default function AuditLedgerPage() {
             <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
               <table className="w-full min-w-[760px] text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#E8E0D4] text-[#9E9484] uppercase tracking-wider text-[10px]">
+                  <tr className="border-b border-[#E7E5E4] text-[#57534E] uppercase tracking-wider text-[10px]">
                     <th className="pb-3 font-semibold">Time</th>
                     <th className="pb-3 font-semibold">Role</th>
                     <th className="pb-3 font-semibold">Action</th>
@@ -566,10 +569,10 @@ export default function AuditLedgerPage() {
                     <th className="pb-3 font-semibold">Digest</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E8E0D4]/60 font-mono text-[11px]">
+                <tbody className="divide-y divide-[#E7E5E4] font-mono text-[11px]">
                   {visibleLogs.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="py-8 text-center text-[#9E9484] font-sans">
+                      <td colSpan="7" className="py-8 text-center text-[#57534E] font-sans">
                         No audit records match the current filter.
                       </td>
                     </tr>
@@ -592,8 +595,8 @@ export default function AuditLedgerPage() {
                       const tsDate = new Date(log.timestamp || log.createdAt);
 
                       return (
-                        <tr key={key} className="hover:bg-[#FAF7F2]/60 transition-colors">
-                          <td className="py-3 text-[#9E9484] whitespace-nowrap tabular-nums">
+                        <tr key={key} className="hover:bg-[#FAF7F2] transition-colors">
+                          <td className="py-3 text-[#57534E] whitespace-nowrap tabular-nums">
                             {Number.isNaN(tsDate.getTime())
                               ? "—"
                               : tsDate.toLocaleTimeString([], {
@@ -605,36 +608,24 @@ export default function AuditLedgerPage() {
                           </td>
                           <td className="py-3 font-semibold font-sans text-[#1C1917] whitespace-nowrap">
                             {log.operator || "System"}
-                            <span className="block text-[9px] text-[#9E9484] font-mono">
+                            <span className="block text-[9px] text-[#57534E] font-mono">
                               {log.operatorRole || "SYSTEM"}
                             </span>
                           </td>
                           <td className="py-3 whitespace-nowrap">
-                            <span
-                              className={`px-1.5 py-0.5 rounded-[2px] font-bold text-[10px] uppercase tracking-wider ${
-                                log.action === "PATIENT_INTAKE"
-                                  ? "bg-[#477955]/10 text-[#477955]"
-                                  : log.action === "UPDATE_STATUS"
-                                  ? "bg-[#D96538]/10 text-[#D96538]"
-                                  : log.action === "COHORT_REASSIGN"
-                                  ? "bg-blue-100 text-blue-700"
-                                  : log.action === "SUBJECT_ARCHIVE"
-                                  ? "bg-gray-200 text-gray-700"
-                                  : "bg-[#C58B39]/10 text-[#C58B39]"
-                              }`}
-                            >
+                            <span className="px-1.5 py-0.5 rounded-[2px] font-bold text-[10px] uppercase tracking-wider bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4]">
                               {log.action}
                             </span>
                           </td>
                           <td className="py-3 text-[#1C1917] font-bold whitespace-nowrap">
                             {log.targetId || "N/A"}
                           </td>
-                          <td className="py-3 text-[#9E9484] whitespace-nowrap">
+                          <td className="py-3 text-[#57534E] whitespace-nowrap">
                             {String(prevVal)} →{" "}
                             <span className="text-[#1C1917] font-semibold">{String(nextVal)}</span>
                           </td>
                           <td
-                            className="py-3 text-[#9E9484] font-sans max-w-[200px] truncate"
+                            className="py-3 text-[#57534E] font-sans max-w-[200px] truncate"
                             title={log.reason}
                           >
                             {log.reason || "Change recorded"}
@@ -643,7 +634,7 @@ export default function AuditLedgerPage() {
                             <button
                               type="button"
                               onClick={() => openDetailModal(log)}
-                              className="font-mono text-[#D96538] hover:underline flex items-center gap-1 group bg-[#FAF7F2] px-2 py-0.5 rounded-[2px] border border-[#E8E0D4] hover:border-[#D96538] transition-colors"
+                              className="font-mono text-[#D96538] hover:underline flex items-center gap-1 bg-[#FAF7F2] px-2 py-0.5 rounded-[2px] border border-[#E7E5E4] hover:border-[#D96538] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                               title="Open record details and check digest"
                             >
                               <Lock className="w-2.5 h-2.5 text-[#D96538]" />
@@ -661,9 +652,9 @@ export default function AuditLedgerPage() {
 
           {/* Record Detail Modal */}
           {inspectedLog && (
-            <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50">
-              <div className="bg-white border border-[#E8E0D4] max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] shadow-2xl space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E8E0D4]">
+            <div className="fixed inset-0 bg-[#1C1917]/40 flex items-center justify-center p-3 sm:p-4 z-50">
+              <div className="bg-white border border-[#E7E5E4] max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E7E5E4]">
                   <div className="flex items-center gap-2">
                     <Fingerprint className="w-4 h-4 text-[#D96538]" />
                     <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] font-mono">
@@ -673,24 +664,25 @@ export default function AuditLedgerPage() {
                   <button
                     type="button"
                     onClick={closeDetailModal}
-                    className="text-[#9E9484] hover:text-[#1C1917] transition-colors"
+                    aria-label="Close audit record detail"
+                    className="text-[#57534E] hover:text-[#1C1917] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="p-3 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] flex items-center justify-between gap-2">
+                <div className="p-3 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {digestCheck.status === "MATCH" ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#477955] flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-[#1C1917] flex-shrink-0" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 text-[#8A5A12] flex-shrink-0" />
+                      <AlertTriangle className="w-4 h-4 text-[#D96538] flex-shrink-0" />
                     )}
                     <div>
                       <span className="text-xs font-bold text-[#1C1917] block">
                         {digestCheck.message || "Checking stored digest..."}
                       </span>
-                      <span className="text-[10px] text-[#786E5E] font-mono">
+                      <span className="text-[10px] text-[#57534E] font-mono">
                         Recorded at{" "}
                         {new Date(
                           inspectedLog.timestamp || inspectedLog.createdAt
@@ -698,13 +690,7 @@ export default function AuditLedgerPage() {
                       </span>
                     </div>
                   </div>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-[2px] font-bold flex-shrink-0 ${
-                      digestCheck.status === "MATCH"
-                        ? "bg-[#477955]/10 text-[#477955]"
-                        : "bg-[#C58B39]/15 text-[#8A5A12]"
-                    }`}
-                  >
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-[2px] font-bold flex-shrink-0 bg-white text-[#1C1917] border border-[#E7E5E4]">
                     {digestCheck.status === "MATCH"
                       ? "MATCHES"
                       : digestCheck.status === "MISSING"
@@ -716,19 +702,19 @@ export default function AuditLedgerPage() {
                 <div className="space-y-3 text-xs font-mono">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-[10px] font-bold uppercase text-[#9E9484]">
+                      <span className="text-[10px] font-bold uppercase text-[#57534E]">
                         Stored Digest
                       </span>
                       {inspectedDigest && (
                         <button
                           type="button"
                           onClick={() => handleCopyDigest(inspectedDigest)}
-                          className="text-[10px] text-[#D96538] hover:underline flex items-center gap-1 font-sans font-semibold"
+                          className="text-[10px] text-[#D96538] hover:underline flex items-center gap-1 font-sans font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
                         >
                           {copiedDigest ? (
                             <>
-                              <Check className="w-3 h-3 text-[#477955]" />
-                              <span className="text-[#477955]">Copied</span>
+                              <Check className="w-3 h-3 text-[#1C1917]" />
+                              <span className="text-[#1C1917]">Copied</span>
                             </>
                           ) : (
                             <>
@@ -739,37 +725,37 @@ export default function AuditLedgerPage() {
                         </button>
                       )}
                     </div>
-                    <div className="p-2.5 bg-gray-900 text-[#FAF7F2] rounded-[2px] break-all select-all font-mono text-[11px] leading-relaxed border border-gray-800">
+                    <div className="p-2.5 bg-[#FAF7F2] text-[#1C1917] rounded-[2px] break-all select-all font-mono text-[11px] leading-relaxed border border-[#E7E5E4]">
                       {inspectedDigest || "Not recorded"}
                     </div>
                   </div>
 
                   {digestCheck.computedHex && (
                     <div>
-                      <span className="text-[10px] font-bold uppercase text-[#9E9484] block mb-1">
+                      <span className="text-[10px] font-bold uppercase text-[#57534E] block mb-1">
                         Recomputed Digest (SHA-256)
                       </span>
-                      <div className="p-2.5 bg-[#FAF7F2] text-[#1C1917] rounded-[2px] break-all font-mono text-[11px] leading-relaxed border border-[#E8E0D4]">
+                      <div className="p-2.5 bg-[#FAF7F2] text-[#1C1917] rounded-[2px] break-all font-mono text-[11px] leading-relaxed border border-[#E7E5E4]">
                         {digestCheck.computedHex}
                       </div>
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
-                      <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
+                    <div className="p-2.5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px]">
+                      <span className="text-[10px] font-bold text-[#57534E] uppercase block">
                         Role
                       </span>
                       <span className="text-[#1C1917] font-semibold text-xs mt-0.5 block">
                         {inspectedLog.operator || "SYSTEM"}
                       </span>
-                      <span className="text-[10px] text-[#9E9484] block">
+                      <span className="text-[10px] text-[#57534E] block">
                         {inspectedLog.operatorRole || "SYSTEM"}
                       </span>
                     </div>
 
-                    <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
-                      <span className="text-[10px] font-bold text-[#9E9484] uppercase block">
+                    <div className="p-2.5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px]">
+                      <span className="text-[10px] font-bold text-[#57534E] uppercase block">
                         Record
                       </span>
                       <span className="text-[#1C1917] font-bold text-xs mt-0.5 block">
@@ -781,8 +767,8 @@ export default function AuditLedgerPage() {
                     </div>
                   </div>
 
-                  <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
-                    <span className="text-[10px] font-bold text-[#9E9484] uppercase block mb-0.5">
+                  <div className="p-2.5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px]">
+                    <span className="text-[10px] font-bold text-[#57534E] uppercase block mb-0.5">
                       Reason
                     </span>
                     <p className="text-[#1C1917] font-sans text-xs italic">
@@ -790,20 +776,20 @@ export default function AuditLedgerPage() {
                     </p>
                   </div>
 
-                  <div className="p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px]">
-                    <span className="text-[10px] font-bold text-[#9E9484] uppercase block mb-0.5">
+                  <div className="p-2.5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px]">
+                    <span className="text-[10px] font-bold text-[#57534E] uppercase block mb-0.5">
                       Before → After
                     </span>
                     <div className="flex items-center gap-2 text-xs flex-wrap">
-                      <span className="bg-red-50 text-red-700 px-1.5 py-0.5 rounded-[2px] border border-red-200">
+                      <span className="bg-white text-[#57534E] px-1.5 py-0.5 rounded-[2px] border border-[#E7E5E4]">
                         {String(
                           inspectedLog.previousValue !== undefined
                             ? inspectedLog.previousValue
                             : inspectedLog.diff?.previous || "NULL"
                         )}
                       </span>
-                      <span className="text-[#9E9484]">→</span>
-                      <span className="bg-green-50 text-green-700 px-1.5 py-0.5 rounded-[2px] border border-green-200 font-bold">
+                      <span className="text-[#57534E]">→</span>
+                      <span className="bg-white text-[#1C1917] px-1.5 py-0.5 rounded-[2px] border border-[#E7E5E4] font-bold">
                         {String(
                           inspectedLog.newValue !== undefined
                             ? inspectedLog.newValue
@@ -814,11 +800,11 @@ export default function AuditLedgerPage() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#E8E0D4] flex justify-end">
+                <div className="pt-2 border-t border-[#E7E5E4] flex justify-end">
                   <button
                     type="button"
                     onClick={closeDetailModal}
-                    className="bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors"
+                    className="bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                   >
                     Close
                   </button>

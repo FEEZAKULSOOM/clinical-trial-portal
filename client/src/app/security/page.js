@@ -25,13 +25,22 @@ const SECURITY_SECTIONS = [
 
 export default function SecurityPage() {
   useEffect(() => {
-    document.title = "Security · AURA";
+    document.title = "Security · AURA Clinical Intelligence";
+    const desc =
+      "Security controls, role-based access enforcement, and SHA-256 hash-chained audit verification for AURA-2026-ONC.";
+    let metaTag = document.querySelector('meta[name="description"]');
+    if (!metaTag) {
+      metaTag = document.createElement("meta");
+      metaTag.setAttribute("name", "description");
+      document.head.appendChild(metaTag);
+    }
+    metaTag.setAttribute("content", desc);
   }, []);
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
       <div className="max-w-4xl mx-auto space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8E0D4] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4">
           <div className="min-w-0">
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
               Protocol AURA-2026-ONC · Site US-MA-001
@@ -44,7 +53,7 @@ export default function SecurityPage() {
 
           <Link
             href="/"
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
@@ -55,12 +64,12 @@ export default function SecurityPage() {
           {SECURITY_SECTIONS.map((section) => (
             <section
               key={section.title}
-              className="bg-white border border-[#E8E0D4] rounded-[2px] p-4 sm:p-5 space-y-2"
+              className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-2"
             >
               <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
                 {section.title}
               </h2>
-              <p className="text-xs text-[#786E5E] leading-relaxed">{section.body}</p>
+              <p className="text-xs text-[#57534E] leading-relaxed">{section.body}</p>
             </section>
           ))}
         </div>

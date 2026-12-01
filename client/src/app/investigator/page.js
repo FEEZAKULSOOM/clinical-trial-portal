@@ -22,7 +22,7 @@ export default function DashboardPage() {
   const [mutationError, setMutationError] = useState("");
 
   useEffect(() => {
-    document.title = "Investigator Hub · AURA";
+    document.title = "Investigator Hub · AURA Clinical Intelligence";
   }, []);
 
   const loadCandidates = async () => {
@@ -153,20 +153,20 @@ export default function DashboardPage() {
 
       {!isAuthenticated ? (
         <main className="flex-1 p-4 sm:p-8 flex items-center justify-center">
-          <div className="max-w-md w-full bg-white border border-[#E8E0D4] p-6 sm:p-8 text-center space-y-4 rounded-[2px] shadow-sm">
-            <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E8E0D4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
+          <div className="max-w-md w-full bg-white border border-[#E7E5E4] p-6 sm:p-8 text-center space-y-4 rounded-[2px]">
+            <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E7E5E4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
               <Lock className="w-6 h-6" />
             </div>
             <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
               Sign in to view candidates
             </h1>
-            <p className="text-xs text-[#786E5E] leading-relaxed">
+            <p className="text-xs text-[#57534E] leading-relaxed">
               Sign in with a Principal Investigator account to review candidate records, eligibility
               checks, and status updates.
             </p>
             <Link
               href="/login"
-              className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider"
+              className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
             >
               Sign in
             </Link>
@@ -175,10 +175,13 @@ export default function DashboardPage() {
       ) : (
         <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 max-w-[1720px] mx-auto w-full">
           {(fetchError || mutationError) && (
-            <div className="lg:col-span-12 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px] flex flex-wrap items-center justify-between gap-2">
+            <div className="lg:col-span-12 p-3 bg-[#FAF7F2] border border-[#D96538] text-[#D96538] text-xs rounded-[2px] flex flex-wrap items-center justify-between gap-2">
               <span>{fetchError || mutationError}</span>
               {fetchError && (
-                <Link href="/" className="underline font-semibold">
+                <Link
+                  href="/"
+                  className="underline font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                >
                   Return to overview
                 </Link>
               )}
@@ -189,7 +192,7 @@ export default function DashboardPage() {
             <MetricCards candidates={candidates} />
             <AnalyticsPanel candidates={candidates} />
             {loadingCandidates && candidates.length === 0 ? (
-              <div className="bg-white p-6 rounded-[2px] border border-[#E8E0D4] text-xs text-[#9E9484] font-mono">
+              <div className="bg-white p-6 rounded-[2px] border border-[#E7E5E4] text-xs text-[#57534E] font-mono">
                 Loading candidate records...
               </div>
             ) : (

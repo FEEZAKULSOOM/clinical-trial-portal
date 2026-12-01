@@ -17,10 +17,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata = {
   title: {
-    default: 'Overview · AURA',
-    template: '%s · AURA',
+    default: 'AURA Clinical Intelligence · Clinical Trial Screening & Cohort Operations',
+    template: '%s · AURA Clinical Intelligence',
   },
-  description: 'Clinical trial candidate screening, investigator review, cohort management, and audit records for AURA-2026-ONC.',
+  description:
+    'Clinical trial candidate screening, investigator review, cohort management, and audit records for Protocol AURA-2026-ONC.',
   icons: {
     icon: [
       { url: "/aura-icon.svg?v=2", type: "image/svg+xml" },

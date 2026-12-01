@@ -23,15 +23,35 @@ const ABOUT_MODULES = [
   },
 ];
 
+const ROADMAP_ITEMS = [
+  {
+    phase: "Current Phase",
+    detail: "Protocol AURA-2026-ONC screening, investigator review, cohort controls, and SHA-256 audit verification at Site US-MA-001.",
+  },
+  {
+    phase: "Next Phase",
+    detail: "Multi-site cohort capacity visibility, structured export templates, and expanded biomarker rule presets.",
+  },
+];
+
 export default function AboutPage() {
   useEffect(() => {
-    document.title = "About · AURA";
+    document.title = "About · AURA Clinical Intelligence";
+    const desc =
+      "Overview of AURA Clinical Intelligence modules, staff roles, and roadmap for Protocol AURA-2026-ONC.";
+    let metaTag = document.querySelector('meta[name="description"]');
+    if (!metaTag) {
+      metaTag = document.createElement("meta");
+      metaTag.setAttribute("name", "description");
+      document.head.appendChild(metaTag);
+    }
+    metaTag.setAttribute("content", desc);
   }, []);
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
-      <div className="max-w-4xl mx-auto space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8E0D4] pb-4">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4">
           <div className="min-w-0">
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
               Protocol AURA-2026-ONC · Site US-MA-001
@@ -44,7 +64,7 @@ export default function AboutPage() {
 
           <Link
             href="/"
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
@@ -55,15 +75,37 @@ export default function AboutPage() {
           {ABOUT_MODULES.map((item) => (
             <section
               key={item.title}
-              className="bg-white border border-[#E8E0D4] rounded-[2px] p-4 sm:p-5 space-y-2"
+              className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-2"
             >
               <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
                 {item.title}
               </h2>
-              <p className="text-xs text-[#786E5E] leading-relaxed">{item.body}</p>
+              <p className="text-xs text-[#57534E] leading-relaxed">{item.body}</p>
             </section>
           ))}
         </div>
+
+        <section
+          id="roadmap"
+          className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-3 scroll-mt-20"
+        >
+          <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
+            Roadmap
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {ROADMAP_ITEMS.map((stepItem) => (
+              <div
+                key={stepItem.phase}
+                className="p-3 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] space-y-1"
+              >
+                <span className="text-[11px] font-mono font-bold uppercase text-[#D96538] block">
+                  {stepItem.phase}
+                </span>
+                <p className="text-xs text-[#57534E] leading-relaxed">{stepItem.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

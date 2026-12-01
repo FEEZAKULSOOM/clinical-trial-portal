@@ -67,9 +67,9 @@ export default function ScreenerPage() {
 
   useEffect(() => {
     if (outcomeResult) {
-      document.title = "Screening result · AURA";
+      document.title = "Screening result · AURA Clinical Intelligence";
     } else {
-      document.title = `Screening, step ${step} of ${TOTAL_STEPS} · AURA`;
+      document.title = "Screening · AURA Clinical Intelligence";
     }
   }, [step, outcomeResult]);
 
@@ -333,20 +333,20 @@ export default function ScreenerPage() {
 
   const outcomeStyles = {
     PRELIMINARY_MATCH: {
-      badge: "bg-[#477955]/10 text-[#477955] border-[#477955]/30",
-      box: "bg-[#477955]/5 border-[#477955]/30",
+      badge: "bg-[#FAF7F2] text-[#1C1917] border-[#E7E5E4]",
+      box: "bg-[#FAF7F2] border-[#E7E5E4]",
     },
     NEEDS_REVIEW: {
-      badge: "bg-[#C58B39]/15 text-[#8A5A12] border-[#C58B39]/40",
-      box: "bg-[#C58B39]/5 border-[#C58B39]/30",
+      badge: "bg-[#FAF7F2] text-[#1C1917] border-[#E7E5E4]",
+      box: "bg-[#FAF7F2] border-[#E7E5E4]",
     },
     NOT_ELIGIBLE: {
-      badge: "bg-red-50 text-red-700 border-red-200",
-      box: "bg-red-50/70 border-red-200",
+      badge: "bg-[#FAF7F2] text-[#D96538] border-[#E7E5E4]",
+      box: "bg-[#FAF7F2] border-[#E7E5E4]",
     },
     COHORT_CLOSED: {
-      badge: "bg-[#D96538]/10 text-[#D96538] border-[#D96538]/30",
-      box: "bg-[#D96538]/5 border-[#D96538]/30",
+      badge: "bg-[#D96538]/10 text-[#D96538] border-[#E7E5E4]",
+      box: "bg-[#FAF7F2] border-[#E7E5E4]",
     },
   };
 
@@ -355,15 +355,15 @@ export default function ScreenerPage() {
       <Header />
 
       <main className="flex-1 pt-20 pb-8 px-3 sm:px-6 md:px-8 flex items-center justify-center">
-        <div className="w-full max-w-xl bg-white border border-[#E8E0D4] rounded-[2px] p-4 sm:p-6 md:p-8 shadow-sm">
-          <div className="border-b border-[#E8E0D4] pb-4 mb-5 sm:mb-6">
+        <div className="w-full max-w-xl bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-6 md:p-8">
+          <div className="border-b border-[#E7E5E4] pb-4 mb-5 sm:mb-6">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="text-[10px] font-mono text-[#D96538] font-bold uppercase tracking-wider">
                 {outcomeResult
                   ? "Screening · Result"
                   : `Screening · Step ${step} of ${TOTAL_STEPS}`}
               </span>
-              <span className="text-[10px] sm:text-xs text-[#9E9484] font-mono">
+              <span className="text-[10px] sm:text-xs text-[#57534E] font-mono">
                 AURA-2026-ONC
               </span>
             </div>
@@ -376,14 +376,14 @@ export default function ScreenerPage() {
                 ? "Candidate Pre-Screening · Oncology Biomarkers & Criteria"
                 : "Candidate Pre-Screening · Review Before Submit"}
             </h1>
-            <p className="text-xs text-[#786E5E] mt-1">
+            <p className="text-xs text-[#57534E] mt-1">
               Preliminary screening for Protocol AURA-2026-ONC. Use generic candidate labels only.
             </p>
           </div>
 
           {siteFrozen && (
-            <div className="mb-5 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px] flex items-center gap-2.5">
-              <Lock className="w-4 h-4 flex-shrink-0 text-red-600" />
+            <div className="mb-5 p-3.5 bg-[#FAF7F2] border border-[#E7E5E4] text-[#D96538] text-xs rounded-[2px] flex items-center gap-2.5">
+              <Lock className="w-4 h-4 flex-shrink-0 text-[#D96538]" />
               <span>
                 <strong>Intake paused:</strong> New candidate entries are temporarily paused for this
                 site.
@@ -394,14 +394,14 @@ export default function ScreenerPage() {
           {(errorList.length > 0 || errorMsg) && !outcomeResult && (
             <div
               role="alert"
-              className="mb-5 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[2px] space-y-1.5"
+              className="mb-5 p-3 bg-[#FAF7F2] border border-[#E7E5E4] text-[#D96538] text-xs rounded-[2px] space-y-1.5"
             >
               <div className="flex items-center gap-2 font-semibold">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{errorMsg || "Check the following before continuing:"}</span>
               </div>
               {errorList.length > 0 && (
-                <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
+                <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-[#1C1917]">
                   {errorList.map((msg, idx) => (
                     <li key={idx}>{msg}</li>
                   ))}
@@ -414,7 +414,7 @@ export default function ScreenerPage() {
             <div className="space-y-5">
               <div
                 className={`p-4 border rounded-[2px] space-y-2.5 ${
-                  outcomeStyles[outcomeResult.type]?.box || "bg-[#FAF7F2] border-[#E8E0D4]"
+                  outcomeStyles[outcomeResult.type]?.box || "bg-[#FAF7F2] border-[#E7E5E4]"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -433,14 +433,14 @@ export default function ScreenerPage() {
                 </div>
 
                 <div className="text-xs text-[#1C1917] leading-relaxed">
-                  <strong className="block text-[11px] uppercase tracking-wider text-[#9E9484] font-mono mb-0.5">
+                  <strong className="block text-[11px] uppercase tracking-wider text-[#57534E] font-mono mb-0.5">
                     Reason
                   </strong>
                   <span>{outcomeResult.reason}</span>
                 </div>
 
-                <div className="text-xs text-[#1C1917] leading-relaxed pt-1 border-t border-[#E8E0D4]/70">
-                  <strong className="block text-[11px] uppercase tracking-wider text-[#9E9484] font-mono mb-0.5">
+                <div className="text-xs text-[#1C1917] leading-relaxed pt-1 border-t border-[#E7E5E4]">
+                  <strong className="block text-[11px] uppercase tracking-wider text-[#57534E] font-mono mb-0.5">
                     Next step
                   </strong>
                   <span>{outcomeResult.nextStep}</span>
@@ -451,7 +451,7 @@ export default function ScreenerPage() {
                 <button
                   type="button"
                   onClick={resetForNewCandidate}
-                  className="w-full sm:w-1/2 bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2.5 px-4 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-2"
+                  className="w-full sm:w-1/2 bg-[#FAF7F2] hover:bg-white text-[#1C1917] text-xs font-semibold py-2.5 px-4 rounded-[2px] border border-[#E7E5E4] transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Screen another candidate</span>
@@ -459,7 +459,7 @@ export default function ScreenerPage() {
                 <button
                   type="button"
                   onClick={() => router.push("/investigator")}
-                  className="w-full sm:w-1/2 bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2"
+                  className="w-full sm:w-1/2 bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <span>Go to Investigator Hub</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -471,7 +471,7 @@ export default function ScreenerPage() {
               <div>
                 <label
                   htmlFor="screener-name"
-                  className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
+                  className="text-[11px] font-semibold text-[#57534E] uppercase tracking-wider block mb-1"
                 >
                   Candidate label (required, no personal names)
                 </label>
@@ -485,10 +485,10 @@ export default function ScreenerPage() {
                     setFormData({ ...formData, name: e.target.value });
                     setFieldErrors((prev) => ({ ...prev, name: undefined }));
                   }}
-                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
+                  className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538] disabled:opacity-50"
                 />
                 {fieldErrors.name && (
-                  <span className="text-[11px] text-red-600 block mt-1">{fieldErrors.name}</span>
+                  <span className="text-[11px] text-[#D96538] block mt-1">{fieldErrors.name}</span>
                 )}
               </div>
 
@@ -496,7 +496,7 @@ export default function ScreenerPage() {
                 <div>
                   <label
                     htmlFor="screener-age"
-                    className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
+                    className="text-[11px] font-semibold text-[#57534E] uppercase tracking-wider block mb-1"
                   >
                     Age in years (required, 18–90)
                   </label>
@@ -512,16 +512,16 @@ export default function ScreenerPage() {
                       setFormData({ ...formData, age: e.target.value });
                       setFieldErrors((prev) => ({ ...prev, age: undefined }));
                     }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538] disabled:opacity-50"
                   />
                   {fieldErrors.age && (
-                    <span className="text-[11px] text-red-600 block mt-1">{fieldErrors.age}</span>
+                    <span className="text-[11px] text-[#D96538] block mt-1">{fieldErrors.age}</span>
                   )}
                 </div>
                 <div>
                   <label
                     htmlFor="screener-sex"
-                    className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
+                    className="text-[11px] font-semibold text-[#57534E] uppercase tracking-wider block mb-1"
                   >
                     Biological sex (required)
                   </label>
@@ -530,7 +530,7 @@ export default function ScreenerPage() {
                     disabled={siteFrozen}
                     value={formData.gender}
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538] disabled:opacity-50"
                   >
                     <option value="Female">Female</option>
                     <option value="Male">Male</option>
@@ -542,7 +542,7 @@ export default function ScreenerPage() {
               <div>
                 <label
                   htmlFor="screener-indication"
-                  className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block mb-1"
+                  className="text-[11px] font-semibold text-[#57534E] uppercase tracking-wider block mb-1"
                 >
                   Target diagnosis (required)
                 </label>
@@ -557,7 +557,7 @@ export default function ScreenerPage() {
                     }));
                     setFieldErrors((prev) => ({ ...prev, indication: undefined }));
                   }}
-                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
+                  className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3.5 py-2 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538] disabled:opacity-50"
                 >
                   <option value="Solid Tumors">Solid Tumors (HER2+ Breast / Solid)</option>
                   <option value="Advanced Metastatic Melanoma">Advanced Metastatic Melanoma</option>
@@ -571,7 +571,7 @@ export default function ScreenerPage() {
                 <button
                   type="submit"
                   disabled={siteFrozen}
-                  className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <span>Continue to biomarkers &amp; criteria</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -583,7 +583,7 @@ export default function ScreenerPage() {
               <div>
                 <label
                   htmlFor="screener-cohort"
-                  className="block text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider mb-1"
+                  className="block text-[11px] font-semibold text-[#57534E] uppercase tracking-wider mb-1"
                 >
                   Target cohort (required)
                 </label>
@@ -598,7 +598,7 @@ export default function ScreenerPage() {
                     });
                     setFieldErrors((prev) => ({ ...prev, cohort: undefined }));
                   }}
-                  className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#D96538] disabled:opacity-50"
+                  className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538] disabled:opacity-50"
                 >
                   {cohorts.map((c) => {
                     const isLocked = c.status !== "Recruiting";
@@ -610,7 +610,7 @@ export default function ScreenerPage() {
                   })}
                 </select>
                 {fieldErrors.cohort && (
-                  <span className="text-[11px] text-red-600 block mt-1">{fieldErrors.cohort}</span>
+                  <span className="text-[11px] text-[#D96538] block mt-1">{fieldErrors.cohort}</span>
                 )}
               </div>
 
@@ -618,7 +618,7 @@ export default function ScreenerPage() {
                 <div>
                   <label
                     htmlFor="screener-her2"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                    className="text-[10px] font-semibold text-[#57534E] uppercase block mb-1"
                   >
                     HER2 Status
                   </label>
@@ -626,7 +626,7 @@ export default function ScreenerPage() {
                     id="screener-her2"
                     value={formData.her2Status}
                     onChange={(e) => setFormData({ ...formData, her2Status: e.target.value })}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   >
                     <option value="Positive">Positive</option>
                     <option value="Negative">Negative</option>
@@ -636,7 +636,7 @@ export default function ScreenerPage() {
                 <div>
                   <label
                     htmlFor="screener-egfr-mut"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                    className="text-[10px] font-semibold text-[#57534E] uppercase block mb-1"
                   >
                     EGFR Mutation
                   </label>
@@ -647,7 +647,7 @@ export default function ScreenerPage() {
                       setFormData({ ...formData, egfrMutation: e.target.value });
                       setFieldErrors((prev) => ({ ...prev, cohort: undefined }));
                     }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   >
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
@@ -657,7 +657,7 @@ export default function ScreenerPage() {
                 <div>
                   <label
                     htmlFor="screener-pdl1"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                    className="text-[10px] font-semibold text-[#57534E] uppercase block mb-1"
                   >
                     PD-L1 (%) (0–100)
                   </label>
@@ -671,10 +671,10 @@ export default function ScreenerPage() {
                       setFormData({ ...formData, pdl1Percent: e.target.value });
                       setFieldErrors((prev) => ({ ...prev, pdl1Percent: undefined }));
                     }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   />
                   {fieldErrors.pdl1Percent && (
-                    <span className="text-[10px] text-red-600 block mt-1">
+                    <span className="text-[10px] text-[#D96538] block mt-1">
                       {fieldErrors.pdl1Percent}
                     </span>
                   )}
@@ -683,7 +683,7 @@ export default function ScreenerPage() {
                 <div>
                   <label
                     htmlFor="screener-ecog"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                    className="text-[10px] font-semibold text-[#57534E] uppercase block mb-1"
                   >
                     ECOG Status (0–4)
                   </label>
@@ -697,10 +697,10 @@ export default function ScreenerPage() {
                       setFormData({ ...formData, ecogStatus: e.target.value });
                       setFieldErrors((prev) => ({ ...prev, ecogStatus: undefined }));
                     }}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   />
                   {fieldErrors.ecogStatus && (
-                    <span className="text-[10px] text-red-600 block mt-1">
+                    <span className="text-[10px] text-[#D96538] block mt-1">
                       {fieldErrors.ecogStatus}
                     </span>
                   )}
@@ -709,7 +709,7 @@ export default function ScreenerPage() {
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="screener-stage"
-                    className="text-[10px] font-semibold text-[#9E9484] uppercase block mb-1"
+                    className="text-[10px] font-semibold text-[#57534E] uppercase block mb-1"
                   >
                     Cancer Stage
                   </label>
@@ -717,7 +717,7 @@ export default function ScreenerPage() {
                     id="screener-stage"
                     value={formData.cancerStage}
                     onChange={(e) => setFormData({ ...formData, cancerStage: e.target.value })}
-                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] p-2 text-xs font-mono"
+                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2 text-xs font-mono text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
                   >
                     <option value="Stage I">Stage I</option>
                     <option value="Stage II">Stage II</option>
@@ -728,30 +728,30 @@ export default function ScreenerPage() {
               </div>
 
               <div className="space-y-2 sm:space-y-2.5">
-                <label className="text-[11px] font-semibold text-[#9E9484] uppercase tracking-wider block">
+                <label className="text-[11px] font-semibold text-[#57534E] uppercase tracking-wider block">
                   Eligibility criteria checks
                 </label>
 
-                <label className="flex items-center gap-3 p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
+                <label className="flex items-center gap-3 p-2.5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] cursor-pointer text-xs">
                   <input
                     type="checkbox"
                     checked={formData.priorTherapyCompleted}
                     onChange={(e) =>
                       setFormData({ ...formData, priorTherapyCompleted: e.target.checked })
                     }
-                    className="accent-[#D96538] w-4 h-4 rounded-[2px]"
+                    className="accent-[#D96538] w-4 h-4 rounded-[2px] focus:ring-2 focus:ring-[#D96538]"
                   />
                   <span>Prior standard therapy completed</span>
                 </label>
 
-                <label className="flex items-center gap-3 p-2.5 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] cursor-pointer text-xs">
+                <label className="flex items-center gap-3 p-2.5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] cursor-pointer text-xs">
                   <input
                     type="checkbox"
                     checked={formData.noBrainMetastases}
                     onChange={(e) =>
                       setFormData({ ...formData, noBrainMetastases: e.target.checked })
                     }
-                    className="accent-[#D96538] w-4 h-4 rounded-[2px]"
+                    className="accent-[#D96538] w-4 h-4 rounded-[2px] focus:ring-2 focus:ring-[#D96538]"
                   />
                   <span>No active brain metastases</span>
                 </label>
@@ -761,7 +761,7 @@ export default function ScreenerPage() {
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="w-full sm:w-1/3 bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2.5 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-1/3 bg-[#FAF7F2] hover:bg-white text-[#1C1917] text-xs font-semibold py-2.5 rounded-[2px] border border-[#E7E5E4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -769,7 +769,7 @@ export default function ScreenerPage() {
                 <button
                   type="submit"
                   disabled={siteFrozen}
-                  className="w-full sm:w-2/3 bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-2/3 bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <span>Review before submit</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -778,16 +778,16 @@ export default function ScreenerPage() {
             </form>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="p-4 bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] space-y-3 text-xs">
+              <div className="p-4 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-[#9E9484] block">
+                    <span className="text-[10px] font-mono uppercase text-[#57534E] block">
                       Candidate
                     </span>
                     <span className="font-semibold text-[#1C1917]">{formData.name}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-[#9E9484] block">
+                    <span className="text-[10px] font-mono uppercase text-[#57534E] block">
                       Age / Biological Sex
                     </span>
                     <span className="font-mono text-[#1C1917]">
@@ -795,13 +795,13 @@ export default function ScreenerPage() {
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-[#9E9484] block">
+                    <span className="text-[10px] font-mono uppercase text-[#57534E] block">
                       Diagnosis
                     </span>
                     <span className="text-[#1C1917]">{formData.indication}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-[#9E9484] block">
+                    <span className="text-[10px] font-mono uppercase text-[#57534E] block">
                       Target Cohort
                     </span>
                     <span className="font-mono font-semibold text-[#1C1917]">
@@ -810,8 +810,8 @@ export default function ScreenerPage() {
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-[#E8E0D4] space-y-1 text-[11px] font-mono">
-                  <span className="text-[10px] uppercase text-[#9E9484] block">
+                <div className="pt-2.5 border-t border-[#E7E5E4] space-y-1 text-[11px] font-mono">
+                  <span className="text-[10px] uppercase text-[#57534E] block">
                     Oncology Biomarkers
                   </span>
                   <div>
@@ -828,7 +828,7 @@ export default function ScreenerPage() {
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
-                  className="w-full sm:w-1/3 bg-[#FAF7F2] hover:bg-[#E8E0D4] text-[#1C1917] text-xs font-semibold py-2.5 rounded-[2px] border border-[#E8E0D4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-1/3 bg-[#FAF7F2] hover:bg-white text-[#1C1917] text-xs font-semibold py-2.5 rounded-[2px] border border-[#E7E5E4] transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Edit details</span>
@@ -836,7 +836,7 @@ export default function ScreenerPage() {
                 <button
                   type="submit"
                   disabled={submitting || siteFrozen}
-                  className="w-full sm:w-2/3 bg-[#D96538] hover:bg-[#C2562D] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-2/3 bg-[#D96538] hover:bg-[#1C1917] text-white text-xs font-semibold py-2.5 rounded-[2px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
                 >
                   <ClipboardCheck className="w-4 h-4" />
                   <span>{submitting ? "Submitting..." : "Submit screening"}</span>
