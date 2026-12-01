@@ -1,11 +1,12 @@
 import express from "express";
-import { exportAuditLogsCSV } from "../controllers/auditController.js";
+import { exportAuditLogsCSV, verifyAuditChain } from "../controllers/auditController.js";
 import AuditLog from "../models/AuditLog.js";
 import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Export route MUST sit above /:id routes (Compliance Officer only)
+// Static routes MUST sit above dynamic /:id routes (Compliance Officer only)
+router.get("/verify", protect, authorize("AUDITOR"), verifyAuditChain);
 router.get("/export", protect, authorize("AUDITOR"), exportAuditLogsCSV);
 
 // GET /api/audit-logs (Compliance Officer only)

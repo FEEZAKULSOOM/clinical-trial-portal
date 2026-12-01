@@ -80,6 +80,7 @@ app.use("/api/auth/login", loginLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api", systemRoutes);
 app.use("/api/candidates", candidateRoutes);
+app.use("/api/audit", auditRoutes);
 app.use("/api/audit-logs", auditRoutes);
 
 // Health Check

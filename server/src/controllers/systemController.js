@@ -1,7 +1,6 @@
-import crypto from "crypto";
 import Alert from "../models/Alert.js";
 import SiteConfig from "../models/SiteConfig.js";
-import AuditLog from "../models/AuditLog.js";
+import { logAuditEvent } from "../utils/auditLogger.js";
 
 // GET /api/alerts - Fetch recent alerts
 export const getAlerts = async (req, res) => {
@@ -80,13 +79,8 @@ export const updateSiteConfig = async (req, res) => {
       const resolvedReason =
         reason?.trim() ||
         (config.siteFrozen ? "Site intake paused" : "Site intake reopened");
-      const timestamp = new Date();
 
-      const payloadString = `${timestamp.toISOString()}|${resolvedOperator}|${actionName}|${config.siteId || "SITE-WIDE"}|${previousValue}|${newValue}|${resolvedReason}`;
-      const hashDigest = crypto.createHash("sha256").update(payloadString).digest("hex");
-
-      await AuditLog.create({
-        timestamp,
+      await logAuditEvent({
         operator: resolvedOperator,
         operatorRole: resolvedRole,
         action: actionName,
@@ -94,7 +88,6 @@ export const updateSiteConfig = async (req, res) => {
         previousValue,
         newValue,
         reason: resolvedReason,
-        hashDigest,
       });
     }
 
@@ -138,16 +131,11 @@ export const updateCohortStatus = async (req, res) => {
     const resolvedOperator = "Site Administrator";
     const resolvedRole = req.user?.role || "ADMIN";
     const resolvedReason = reason?.trim() || "Cohort settings updated";
-    const timestamp = new Date();
     const actionName = target.status?.includes("Locked")
       ? "COHORT_CAPACITY_FREEZE"
       : "COHORT_STATUS_UPDATE";
 
-    const payloadString = `${timestamp.toISOString()}|${resolvedOperator}|${actionName}|${cohortId}|${previousState}|${nextState}|${resolvedReason}`;
-    const hashDigest = crypto.createHash("sha256").update(payloadString).digest("hex");
-
-    await AuditLog.create({
-      timestamp,
+    await logAuditEvent({
       operator: resolvedOperator,
       operatorRole: resolvedRole,
       action: actionName,
@@ -155,7 +143,6 @@ export const updateCohortStatus = async (req, res) => {
       previousValue: previousState,
       newValue: nextState,
       reason: resolvedReason,
-      hashDigest,
     });
 
     res.status(200).json({ success: true, data: config.cohorts });

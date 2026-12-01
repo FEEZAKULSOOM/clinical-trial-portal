@@ -34,18 +34,26 @@ export default function AnalyticsPanel({ candidates = [] }) {
   const reviewedPct = total > 0 ? ((pendingOrActiveCount / total) * 100).toFixed(1) : "0.0";
   const activePct = total > 0 ? ((activeCount / total) * 100).toFixed(1) : "0.0";
 
-  const avgBiomarker = (key, fallbackVal) => {
-    const values = candidates
-      .map((c) => Number(c.biomarkers?.[key]))
-      .filter((v) => !Number.isNaN(v));
-    if (values.length === 0) return fallbackVal;
-    const sum = values.reduce((acc, v) => acc + v, 0);
-    return Number((sum / values.length).toFixed(1));
-  };
+  // Oncology biomarker metrics
+  const her2PositiveCount = candidates.filter(
+    (c) => c.biomarkers?.her2Status === "Positive"
+  ).length;
+  const egfrMutatedCount = candidates.filter(
+    (c) => c.biomarkers?.egfrMutation === "Yes"
+  ).length;
 
-  const hba1cAvg = avgBiomarker("hba1c", 72);
-  const glucoseAvg = avgBiomarker("glucose", 48);
-  const egfrAvg = avgBiomarker("egfr", 65);
+  const her2PositivePct =
+    total > 0 ? Number(((her2PositiveCount / total) * 100).toFixed(1)) : 0;
+  const egfrMutatedPct =
+    total > 0 ? Number(((egfrMutatedCount / total) * 100).toFixed(1)) : 0;
+
+  const pdl1Values = candidates
+    .map((c) => Number(c.biomarkers?.pdl1Percent))
+    .filter((v) => !Number.isNaN(v));
+  const pdl1Avg =
+    pdl1Values.length > 0
+      ? Number((pdl1Values.reduce((acc, v) => acc + v, 0) / pdl1Values.length).toFixed(1))
+      : 0;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full">
@@ -87,13 +95,13 @@ export default function AnalyticsPanel({ candidates = [] }) {
         </div>
       </div>
 
-      {/* Mean Biomarker Readings */}
+      {/* Oncology Biomarker Profile */}
       <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
-            Mean biomarkers
+            Oncology biomarkers
           </h3>
-          <span className="text-[10px] font-mono text-[#786E5E]">Loaded cohort mean</span>
+          <span className="text-[10px] font-mono text-[#786E5E]">Loaded cohort profile</span>
         </div>
         <div className="flex items-center justify-around gap-2">
           <div className="flex flex-col items-center gap-1.5">
@@ -107,17 +115,17 @@ export default function AnalyticsPanel({ candidates = [] }) {
                   stroke="#477955"
                   strokeWidth="4"
                   strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={getStrokeOffset(clampRatio(hba1cAvg, 100, 72))}
+                  strokeDashoffset={getStrokeOffset(clampRatio(her2PositivePct, 100, 0))}
                   strokeLinecap="round"
                   fill="none"
                 />
               </svg>
               <span className="absolute text-xs font-bold font-mono tabular-nums">
-                {hba1cAvg}%
+                {her2PositiveCount}
               </span>
             </div>
             <span className="text-[10px] font-medium text-[#786E5E] text-center leading-tight">
-              HbA1c (%)
+              HER2+ ({her2PositivePct}%)
             </span>
           </div>
 
@@ -132,17 +140,17 @@ export default function AnalyticsPanel({ candidates = [] }) {
                   stroke="#D96538"
                   strokeWidth="4"
                   strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={getStrokeOffset(clampRatio(glucoseAvg, 150, 48))}
+                  strokeDashoffset={getStrokeOffset(clampRatio(egfrMutatedPct, 100, 0))}
                   strokeLinecap="round"
                   fill="none"
                 />
               </svg>
               <span className="absolute text-xs font-bold font-mono tabular-nums">
-                {glucoseAvg}
+                {egfrMutatedCount}
               </span>
             </div>
             <span className="text-[10px] font-medium text-[#786E5E] text-center leading-tight">
-              Glucose (mg/dL)
+              EGFR Mut. ({egfrMutatedPct}%)
             </span>
           </div>
 
@@ -157,17 +165,17 @@ export default function AnalyticsPanel({ candidates = [] }) {
                   stroke="#8A5A12"
                   strokeWidth="4"
                   strokeDasharray={CIRCUMFERENCE}
-                  strokeDashoffset={getStrokeOffset(clampRatio(egfrAvg, 120, 65))}
+                  strokeDashoffset={getStrokeOffset(clampRatio(pdl1Avg, 100, 0))}
                   strokeLinecap="round"
                   fill="none"
                 />
               </svg>
               <span className="absolute text-xs font-bold font-mono tabular-nums">
-                {egfrAvg}
+                {pdl1Avg}%
               </span>
             </div>
             <span className="text-[10px] font-medium text-[#786E5E] text-center leading-tight">
-              EGFR (score)
+              Mean PD-L1 (%)
             </span>
           </div>
         </div>

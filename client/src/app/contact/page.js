@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+
+export default function ContactPage() {
+  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState({
+    institution: "",
+    email: "",
+    role: "Principal Investigator",
+    message: "",
+  });
+
+  useEffect(() => {
+    document.title = "Contact · AURA";
+  }, []);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <div className="max-w-4xl mx-auto space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8E0D4] pb-4">
+          <div className="min-w-0">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
+              Protocol AURA-2026-ONC · Site US-MA-001
+            </span>
+            <h1 className="text-lg sm:text-2xl font-extrabold uppercase tracking-tight text-[#1C1917] mt-1 flex items-center gap-2">
+              <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-[#D96538] shrink-0" />
+              <span>Site Coordination &amp; Pilot Inquiries</span>
+            </h1>
+          </div>
+
+          <Link
+            href="/"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span>Overview</span>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <aside className="md:col-span-5 bg-white border border-[#E8E0D4] rounded-[2px] p-4 sm:p-5 space-y-3 text-xs">
+            <h2 className="font-bold uppercase tracking-wider font-mono text-[#1C1917]">
+              Study Site Details
+            </h2>
+            <div className="space-y-2 text-[#786E5E] font-mono text-[11px]">
+              <div>
+                <span className="text-[#1C1917] font-semibold block">Study Protocol</span>
+                AURA-2026-ONC (Oncology Screening)
+              </div>
+              <div>
+                <span className="text-[#1C1917] font-semibold block">Primary Site ID</span>
+                US-MA-001
+              </div>
+              <div>
+                <span className="text-[#1C1917] font-semibold block">Supported Roles</span>
+                Principal Investigator · Site Administrator · Compliance Officer
+              </div>
+            </div>
+          </aside>
+
+          <div className="md:col-span-7 bg-white border border-[#E8E0D4] rounded-[2px] p-4 sm:p-5">
+            {submitted ? (
+              <div className="space-y-4 text-xs">
+                <div className="p-3.5 bg-[#477955]/10 border border-[#477955]/30 text-[#477955] rounded-[2px] flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Inquiry recorded for <strong>{form.institution || "your site"}</strong> (
+                    {form.role}).
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setForm({
+                      institution: "",
+                      email: "",
+                      role: "Principal Investigator",
+                      message: "",
+                    });
+                  }}
+                  className="bg-[#1C1917] hover:bg-[#D96538] text-white font-semibold px-4 py-2 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                >
+                  Send another inquiry
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+                <div>
+                  <label
+                    htmlFor="contact-institution"
+                    className="block font-mono text-[10px] uppercase text-[#786E5E] mb-1"
+                  >
+                    Institution or Site Name (required)
+                  </label>
+                  <input
+                    id="contact-institution"
+                    type="text"
+                    required
+                    value={form.institution}
+                    onChange={(e) => setForm({ ...form, institution: e.target.value })}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block font-mono text-[10px] uppercase text-[#786E5E] mb-1"
+                    >
+                      Work Email (required)
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      required
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-role"
+                      className="block font-mono text-[10px] uppercase text-[#786E5E] mb-1"
+                    >
+                      Role Focus
+                    </label>
+                    <select
+                      id="contact-role"
+                      value={form.role}
+                      onChange={(e) => setForm({ ...form, role: e.target.value })}
+                      className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                    >
+                      <option value="Principal Investigator">Principal Investigator</option>
+                      <option value="Site Administrator">Site Administrator</option>
+                      <option value="Compliance Officer">Compliance Officer</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block font-mono text-[10px] uppercase text-[#786E5E] mb-1"
+                  >
+                    Message (required)
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    rows={3}
+                    required
+                    value={form.message}
+                    onChange={(e) => setForm({ ...form, message: e.target.value })}
+                    className="w-full bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                  />
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    className="bg-[#1C1917] hover:bg-[#D96538] text-white font-semibold px-4 py-2 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                  >
+                    Submit inquiry
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

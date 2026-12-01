@@ -1,22 +1,7 @@
-import crypto from "crypto";
 import Candidate, { validateCohortDiagnosis } from "../models/Candidate.js";
 import SiteConfig from "../models/SiteConfig.js";
 import Alert from "../models/Alert.js";
-import AuditLog from "../models/AuditLog.js";
 import { logAuditEvent } from "../utils/auditLogger.js";
-
-const createAuditDigest = ({
-  timestamp,
-  operator,
-  action,
-  targetId,
-  previousValue,
-  newValue,
-  reason,
-}) => {
-  const payload = `${timestamp.toISOString()}|${operator}|${action}|${targetId}|${previousValue}|${newValue}|${reason}`;
-  return crypto.createHash("sha256").update(payload).digest("hex");
-};
 
 const findCandidateByParam = async (rawId) => {
   const decodedId = decodeURIComponent(rawId || "").trim();
@@ -356,18 +341,7 @@ export const reassignCohort = async (req, res) => {
     candidate.lastUpdated = "Just now";
     await candidate.save();
 
-    const timestamp = new Date();
-    const hashDigest = createAuditDigest({
-      timestamp,
-      operator: resolvedOperator,
-      action: "COHORT_REASSIGN",
-      targetId: candidate.patientId,
-      previousValue: previousCohort,
-      newValue: resolvedNewCohort,
-      reason: trimmedReason,
-    });
-
-    await AuditLog.create({
+    await logAuditEvent({
       operator: resolvedOperator,
       operatorRole: resolvedRole,
       action: "COHORT_REASSIGN",
@@ -375,8 +349,6 @@ export const reassignCohort = async (req, res) => {
       previousValue: previousCohort,
       newValue: resolvedNewCohort,
       reason: trimmedReason,
-      timestamp,
-      hashDigest,
     });
 
     await Alert.create({
@@ -418,18 +390,7 @@ export const archiveCandidate = async (req, res) => {
     candidate.lastUpdated = "Archived";
     await candidate.save();
 
-    const timestamp = new Date();
-    const hashDigest = createAuditDigest({
-      timestamp,
-      operator: resolvedOperator,
-      action: "SUBJECT_ARCHIVE",
-      targetId: candidate.patientId,
-      previousValue: previousStatus,
-      newValue: "Archived",
-      reason: trimmedReason,
-    });
-
-    await AuditLog.create({
+    await logAuditEvent({
       operator: resolvedOperator,
       operatorRole: resolvedRole,
       action: "SUBJECT_ARCHIVE",
@@ -437,8 +398,6 @@ export const archiveCandidate = async (req, res) => {
       previousValue: previousStatus,
       newValue: "Archived",
       reason: trimmedReason,
-      timestamp,
-      hashDigest,
     });
 
     await Alert.create({
