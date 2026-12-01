@@ -2,7 +2,28 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+
+const fadeInUp = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+  },
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -46,9 +67,14 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
       <div className="max-w-4xl mx-auto space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4"
+        >
           <div className="min-w-0">
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
               {isPilotRequest
@@ -72,10 +98,19 @@ export default function ContactPage() {
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
           </Link>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          <aside className="md:col-span-5 bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-3 text-xs">
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 md:grid-cols-12 gap-4"
+        >
+          <motion.aside
+            variants={fadeInUp}
+            whileHover={{ y: -4, transition: { duration: 0.2 } }}
+            className="md:col-span-5 bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 space-y-3 text-xs transition-colors"
+          >
             <h2 className="font-bold uppercase tracking-wider font-mono text-[#1C1917]">
               Study Site Details
             </h2>
@@ -93,9 +128,13 @@ export default function ContactPage() {
                 Principal Investigator · Site Administrator · Compliance Officer
               </div>
             </div>
-          </aside>
+          </motion.aside>
 
-          <div className="md:col-span-7 bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5">
+          <motion.div
+            variants={fadeInUp}
+            whileHover={{ y: -4, transition: { duration: 0.2 } }}
+            className="md:col-span-7 bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 transition-colors"
+          >
             {submitted ? (
               <div className="space-y-4 text-xs">
                 <div className="p-3.5 bg-[#FAF7F2] border border-[#E7E5E4] text-[#1C1917] rounded-[2px] flex items-start gap-2">
@@ -205,8 +244,8 @@ export default function ContactPage() {
                 </div>
               </form>
             )}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { Activity, ArrowLeft } from "lucide-react";
 
 const ABOUT_MODULES = [
@@ -26,13 +27,35 @@ const ABOUT_MODULES = [
 const ROADMAP_ITEMS = [
   {
     phase: "Current Phase",
-    detail: "Protocol AURA-2026-ONC screening, investigator review, cohort controls, and SHA-256 audit verification at Site US-MA-001.",
+    detail:
+      "Protocol AURA-2026-ONC screening, investigator review, cohort controls, and SHA-256 audit verification at Site US-MA-001.",
   },
   {
     phase: "Next Phase",
-    detail: "Multi-site cohort capacity visibility, structured export templates, and expanded biomarker rule presets.",
+    detail:
+      "Multi-site cohort capacity visibility, structured export templates, and expanded biomarker rule presets.",
   },
 ];
+
+const fadeInUp = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+  },
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.09,
+      delayChildren: 0.04,
+    },
+  },
+};
 
 export default function AboutPage() {
   useEffect(() => {
@@ -49,9 +72,14 @@ export default function AboutPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4"
+        >
           <div className="min-w-0">
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
               Protocol AURA-2026-ONC · Site US-MA-001
@@ -69,24 +97,35 @@ export default function AboutPage() {
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
           </Link>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4"
+        >
           {ABOUT_MODULES.map((item) => (
-            <section
+            <motion.section
               key={item.title}
-              className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-2"
+              variants={fadeInUp}
+              whileHover={{ y: -4, transition: { duration: 0.2 } }}
+              className="bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 space-y-2 transition-colors"
             >
               <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
                 {item.title}
               </h2>
               <p className="text-xs text-[#57534E] leading-relaxed">{item.body}</p>
-            </section>
+            </motion.section>
           ))}
-        </div>
+        </motion.div>
 
-        <section
+        <motion.section
           id="roadmap"
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-3 scroll-mt-20"
         >
           <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
@@ -94,18 +133,19 @@ export default function AboutPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {ROADMAP_ITEMS.map((stepItem) => (
-              <div
+              <motion.div
                 key={stepItem.phase}
+                whileHover={{ y: -3, transition: { duration: 0.2 } }}
                 className="p-3 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] space-y-1"
               >
                 <span className="text-[11px] font-mono font-bold uppercase text-[#D96538] block">
                   {stepItem.phase}
                 </span>
                 <p className="text-xs text-[#57534E] leading-relaxed">{stepItem.detail}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
-        </section>
+        </motion.section>
       </div>
     </div>
   );

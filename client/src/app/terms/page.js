@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { FileText, ArrowLeft } from "lucide-react";
 
 const TERMS_SECTIONS = [
@@ -23,6 +24,26 @@ const TERMS_SECTIONS = [
   },
 ];
 
+const fadeInUp = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+  },
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.09,
+      delayChildren: 0.04,
+    },
+  },
+};
+
 export default function TermsPage() {
   useEffect(() => {
     document.title = "Terms of Use · AURA Clinical Intelligence";
@@ -38,9 +59,14 @@ export default function TermsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
       <div className="max-w-4xl mx-auto space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4"
+        >
           <div className="min-w-0">
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
               Protocol AURA-2026-ONC · Site US-MA-001
@@ -53,26 +79,33 @@ export default function TermsPage() {
 
           <Link
             href="/"
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E8E0D4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
           </Link>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4"
+        >
           {TERMS_SECTIONS.map((section) => (
-            <section
+            <motion.section
               key={section.title}
-              className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-2"
+              variants={fadeInUp}
+              whileHover={{ y: -4, transition: { duration: 0.2 } }}
+              className="bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 space-y-2 transition-colors"
             >
               <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
                 {section.title}
               </h2>
               <p className="text-xs text-[#57534E] leading-relaxed">{section.body}</p>
-            </section>
+            </motion.section>
           ))}
-        </div>
+        </motion.div>
       </div>
     </div>
   );
