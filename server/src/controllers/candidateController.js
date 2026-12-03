@@ -20,15 +20,18 @@ const findCandidateByParam = async (rawId) => {
 
 const resolveCohortRecord = (config, requestedCohort) => {
   if (!config?.cohorts?.length || !requestedCohort) return null;
-  const targetClean = requestedCohort.trim().toLowerCase();
+  const raw = requestedCohort.trim().toLowerCase();
+  const normalized = raw.replace(/^cohort[\s_-]*b[\s-]*(\d+).*/i, "cohort-b$1");
 
   return config.cohorts.find((c) => {
-    const shortName = c.name.split(":")[0].trim().toLowerCase();
+    const shortName = c.name.split(":")[0].trim().toLowerCase().replace(/\s+/g, "-");
     return (
-      c.id.toLowerCase() === targetClean ||
-      c.name.toLowerCase() === targetClean ||
-      shortName === targetClean ||
-      targetClean.startsWith(`${shortName}:`)
+      c.id.toLowerCase() === raw ||
+      c.id.toLowerCase() === normalized ||
+      c.name.toLowerCase() === raw ||
+      shortName === raw ||
+      shortName === normalized ||
+      raw.startsWith(`${shortName}:`)
     );
   });
 };
@@ -76,7 +79,7 @@ export const updateCandidateStatus = async (req, res) => {
     }
 
     const previousStatus = candidate.status;
-    const resolvedOperator = "Principal Investigator";
+    const resolvedOperator = req.user?.name || req.user?.email || "Principal Investigator";
     const resolvedRole = req.user?.role || "INVESTIGATOR";
     const trimmedReason = reason.trim();
 
@@ -139,7 +142,7 @@ export const toggleChecklistCriteria = async (req, res) => {
 
     const prevVal = Boolean(candidate.inclusionChecklist?.[key]);
     const nextVal = typeof value === "boolean" ? value : !prevVal;
-    const resolvedOperator = "Principal Investigator";
+    const resolvedOperator = req.user?.name || req.user?.email || "Principal Investigator";
     const resolvedRole = req.user?.role || "INVESTIGATOR";
 
     candidate.inclusionChecklist[key] = nextVal;
@@ -177,7 +180,7 @@ export const screenAndRegister = async (req, res) => {
       });
     }
 
-    const requestedCohort = cohort || "Cohort B-3: EGFR Targeted (200mg)";
+    const requestedCohort = cohort || "Cohort B-1: Solid Tumors (50mg)";
     const matchedCohort = resolveCohortRecord(config, requestedCohort);
 
     if (matchedCohort) {
@@ -203,14 +206,34 @@ export const screenAndRegister = async (req, res) => {
     }
 
     const resolvedCohortName = matchedCohort ? matchedCohort.name : requestedCohort;
-    const resolvedIndication =
-      indication || matchedCohort?.indication || "Stage II Non-Small Cell Lung Cancer (EGFR+)";
+    const resolvedIndication = String(indication || "").trim();
+    if (!resolvedIndication) {
+      return res.status(400).json({
+        success: false,
+        message: "Primary cancer diagnosis / indication is required.",
+      });
+    }
+
+    const parsedPdl1 =
+      biomarkers?.pdl1Percent === "" ||
+      biomarkers?.pdl1Percent === undefined ||
+      biomarkers?.pdl1Percent === null
+        ? null
+        : Number(biomarkers.pdl1Percent);
+
+    const parsedEcog =
+      biomarkers?.ecogStatus === "" ||
+      biomarkers?.ecogStatus === undefined ||
+      biomarkers?.ecogStatus === null
+        ? null
+        : Number(biomarkers.ecogStatus);
+
     const resolvedBiomarkers = {
-      her2Status: biomarkers?.her2Status || "Negative",
-      egfrMutation: biomarkers?.egfrMutation || "Yes",
-      pdl1Percent: Number(biomarkers?.pdl1Percent ?? 35),
-      ecogStatus: Number(biomarkers?.ecogStatus ?? 1),
-      cancerStage: biomarkers?.cancerStage || "Stage II",
+      her2Status: biomarkers?.her2Status || "Not recorded",
+      egfrMutation: biomarkers?.egfrMutation || "Not recorded",
+      pdl1Percent: parsedPdl1 !== null && !Number.isNaN(parsedPdl1) ? parsedPdl1 : null,
+      ecogStatus: parsedEcog !== null && !Number.isNaN(parsedEcog) ? parsedEcog : null,
+      cancerStage: biomarkers?.cancerStage || "Not recorded",
     };
 
     const diagnosisCheck = validateCohortDiagnosis({
@@ -239,12 +262,18 @@ export const screenAndRegister = async (req, res) => {
     }
 
     const generatedId = `#A-${nextNum}`;
+    const hasRecordedBiomarkers =
+      resolvedBiomarkers.her2Status !== "Not recorded" &&
+      resolvedBiomarkers.egfrMutation !== "Not recorded" &&
+      resolvedBiomarkers.pdl1Percent !== null &&
+      resolvedBiomarkers.ecogStatus !== null &&
+      resolvedBiomarkers.cancerStage !== "Not recorded";
 
     const newCandidate = await Candidate.create({
       patientId: generatedId,
-      name: name || "Candidate",
+      name: String(name || "").trim() || `Candidate ${generatedId}`,
       owner: "Principal Investigator",
-      age: Number(age) || 48,
+      age: Number(age),
       gender: gender || "Female",
       indication: resolvedIndication,
       cohort: resolvedCohortName,
@@ -257,9 +286,9 @@ export const screenAndRegister = async (req, res) => {
       biomarkers: resolvedBiomarkers,
       inclusionChecklist: checklist || {
         ageVerified: true,
-        biomarkerVerified: true,
+        biomarkerVerified: hasRecordedBiomarkers,
         priorTherapyCompleted: false,
-        noBrainMetastases: true,
+        noBrainMetastases: false,
       },
       status: "Screening",
       lastUpdated: "Just now",
@@ -333,7 +362,7 @@ export const reassignCohort = async (req, res) => {
     }
 
     const previousCohort = candidate.cohort;
-    const resolvedOperator = "Site Administrator";
+    const resolvedOperator = req.user?.name || req.user?.email || "Site Administrator";
     const resolvedRole = req.user?.role || "ADMIN";
     const trimmedReason = reason.trim();
 
@@ -382,7 +411,7 @@ export const archiveCandidate = async (req, res) => {
     }
 
     const previousStatus = candidate.status;
-    const resolvedOperator = "Site Administrator";
+    const resolvedOperator = req.user?.name || req.user?.email || "Site Administrator";
     const resolvedRole = req.user?.role || "ADMIN";
     const trimmedReason = reason.trim();
 

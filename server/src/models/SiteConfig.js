@@ -8,7 +8,7 @@ const CohortSchema = new mongoose.Schema({
   quota: { type: Number, default: 40 },
   status: {
     type: String,
-    enum: ["Recruiting", "Locked (Capacity)", "Frozen"],
+    enum: ["Recruiting", "Paused", "Locked (Capacity)", "Frozen"],
     default: "Recruiting",
   },
 });
@@ -18,7 +18,7 @@ const SiteConfigSchema = new mongoose.Schema(
     siteId: { type: String, default: "US-MA-001" },
     protocolId: { type: String, default: "AURA-2026-ONC" },
     telemetryRate: { type: String, default: "250Hz" },
-    enforce21CFR11: { type: Boolean, default: true },
+    enforce21CFR11: { type: Boolean, default: false },
     alertThreshold: { type: String, default: "High Only" },
     siteFrozen: { type: Boolean, default: false },
     cohorts: {
@@ -54,4 +54,4 @@ const SiteConfigSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.SiteConfig || mongoose.model("SiteConfig", SiteConfigSchema)
+export default mongoose.models.SiteConfig || mongoose.model("SiteConfig", SiteConfigSchema);

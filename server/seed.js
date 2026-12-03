@@ -129,6 +129,7 @@ async function seed() {
     await SiteConfig.create({
       siteId: "US-MA-001",
       protocolId: "AURA-2026-ONC",
+      enforce21CFR11: false,
       siteFrozen: false,
     });
 
@@ -142,13 +143,13 @@ async function seed() {
 
     await AuditLog.create({
       timestamp,
-      operator: "Site Administrator",
-      operatorRole: "ADMIN",
+      operator: "System Seed (Site US-MA-001)",
+      operatorRole: "SYSTEM",
       action: "GENESIS_SEED",
       targetId: "SYSTEM",
       previousValue: "EMPTY",
       newValue: "SEEDED_4_RECORDS",
-      reason: "Initial baseline data seeded for study",
+      reason: "Initial baseline demo data seeded for study",
       hashDigest,
     });
 

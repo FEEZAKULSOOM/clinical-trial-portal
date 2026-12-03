@@ -7,6 +7,9 @@ const ROLE_LABELS = {
   AUDITOR: "Compliance Officer",
 };
 
+const recentDenials = new Map();
+const DEDUP_WINDOW_MS = 60 * 1000;
+
 export const getRoleLabel = (role) => {
   const upper = String(role || "").toUpperCase();
   return ROLE_LABELS[upper] || upper || "Principal Investigator";
@@ -64,18 +67,25 @@ export const authorize = (...roles) => {
 
     if (!req.user || !allowedUpper.includes(currentRole)) {
       const requiredLabels = allowedUpper.map(getRoleLabel).join(" or ");
-      try {
-        await logAuditEvent({
-          operator: currentLabel,
-          operatorRole: currentRole || "SYSTEM",
-          action: "ACCESS_DENIED_403",
-          targetId: req.params?.id || req.originalUrl || "API_ROUTE",
-          previousValue: `Role:${currentLabel}`,
-          newValue: `Required:${requiredLabels}`,
-          reason: `Blocked ${currentLabel} from ${req.method} ${req.originalUrl}`,
-        });
-      } catch {
-        // Do not block the 403 response if audit logging encounters a transient error
+      const dedupKey = `${currentRole}:${req.method}:${req.originalUrl}`;
+      const now = Date.now();
+      const lastLogged = recentDenials.get(dedupKey) || 0;
+
+      if (now - lastLogged > DEDUP_WINDOW_MS) {
+        recentDenials.set(dedupKey, now);
+        try {
+          await logAuditEvent({
+            operator: currentLabel,
+            operatorRole: currentRole || "SYSTEM",
+            action: "ACCESS_DENIED_403",
+            targetId: req.params?.id || req.originalUrl || "API_ROUTE",
+            previousValue: `Role:${currentLabel}`,
+            newValue: `Required:${requiredLabels}`,
+            reason: `Blocked ${currentLabel} from ${req.method} ${req.originalUrl}`,
+          });
+        } catch {
+          // Do not block the 403 response if audit logging encounters a transient error
+        }
       }
 
       return res.status(403).json({

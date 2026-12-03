@@ -5,13 +5,17 @@ import {
   getSiteConfig,
   updateSiteConfig,
   updateCohortStatus,
+  submitContactInquiry,
 } from "../controllers/systemController.js";
 import { protect, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Read-only config & alerts (used by public screener and authenticated staff)
+// Public & read-only config/contact endpoints
 router.get("/config", getSiteConfig);
+router.post("/contact", submitContactInquiry);
+
+// Authenticated read-only alerts
 router.get("/alerts", protect, authorize("INVESTIGATOR", "ADMIN", "AUDITOR"), getAlerts);
 
 // Protected mutations

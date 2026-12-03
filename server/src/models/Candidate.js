@@ -60,29 +60,29 @@ const candidateSchema = new mongoose.Schema(
     biomarkers: {
       her2Status: {
         type: String,
-        enum: ["Positive", "Negative"],
+        enum: ["Positive", "Negative", "Not recorded"],
         required: true,
       },
       egfrMutation: {
         type: String,
-        enum: ["Yes", "No"],
+        enum: ["Yes", "No", "Not recorded"],
         required: true,
       },
       pdl1Percent: {
         type: Number,
         min: 0,
         max: 100,
-        required: true,
+        default: null,
       },
       ecogStatus: {
         type: Number,
         min: 0,
         max: 4,
-        required: true,
+        default: null,
       },
       cancerStage: {
         type: String,
-        enum: ["Stage I", "Stage II", "Stage III", "Stage IV"],
+        enum: ["Stage I", "Stage II", "Stage III", "Stage IV", "Not recorded"],
         required: true,
       },
     },
@@ -103,6 +103,11 @@ const candidateSchema = new mongoose.Schema(
 export function validateCohortDiagnosis({ cohort, indication, biomarkers }) {
   const diag = (indication || "").toLowerCase();
   const egfrMutated = biomarkers?.egfrMutation === "Yes";
+  const her2Positive = biomarkers?.her2Status === "Positive";
+
+  if (!cohort) {
+    return { valid: false, reason: "Select a valid study cohort before continuing." };
+  }
 
   if (cohort.startsWith("Cohort B-1")) {
     const isSolidTumor =
@@ -116,12 +121,24 @@ export function validateCohortDiagnosis({ cohort, indication, biomarkers }) {
         reason: "Cohort B-1 (Solid Tumors, 50mg) only accepts solid tumor diagnoses.",
       };
     }
+    if (diag.includes("her2+") && !her2Positive) {
+      return {
+        valid: false,
+        reason: "Diagnosis indicates HER2+ disease, so HER2 status cannot be Negative.",
+      };
+    }
   } else if (cohort.startsWith("Cohort B-2")) {
     const isMelanoma = diag.includes("melanoma");
     if (!isMelanoma) {
       return {
         valid: false,
         reason: "Cohort B-2 (Metastatic Melanoma, 100mg) only accepts melanoma diagnoses.",
+      };
+    }
+    if (diag.includes("her2+") || her2Positive) {
+      return {
+        valid: false,
+        reason: "HER2+ breast/solid tumor profiles do not match Cohort B-2 (Metastatic Melanoma).",
       };
     }
   } else if (cohort.startsWith("Cohort B-3")) {
@@ -142,10 +159,15 @@ export function validateCohortDiagnosis({ cohort, indication, biomarkers }) {
 candidateSchema.pre("save", function (next) {
   const hasCoreBiomarkers =
     Boolean(this.biomarkers?.her2Status) &&
+    this.biomarkers?.her2Status !== "Not recorded" &&
     Boolean(this.biomarkers?.egfrMutation) &&
+    this.biomarkers?.egfrMutation !== "Not recorded" &&
     typeof this.biomarkers?.pdl1Percent === "number" &&
+    !Number.isNaN(this.biomarkers?.pdl1Percent) &&
     typeof this.biomarkers?.ecogStatus === "number" &&
-    Boolean(this.biomarkers?.cancerStage);
+    !Number.isNaN(this.biomarkers?.ecogStatus) &&
+    Boolean(this.biomarkers?.cancerStage) &&
+    this.biomarkers?.cancerStage !== "Not recorded";
 
   if (this.inclusionChecklist) {
     this.inclusionChecklist.biomarkerVerified = hasCoreBiomarkers;

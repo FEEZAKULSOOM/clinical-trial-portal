@@ -1,5 +1,6 @@
 import Alert from "../models/Alert.js";
 import SiteConfig from "../models/SiteConfig.js";
+import Candidate from "../models/Candidate.js";
 import { logAuditEvent } from "../utils/auditLogger.js";
 
 // GET /api/alerts - Fetch recent alerts
@@ -59,35 +60,40 @@ export const updateSiteConfig = async (req, res) => {
     }
 
     const previousFrozen = Boolean(config.siteFrozen);
+    const changingPause = siteFrozen !== undefined && Boolean(siteFrozen) !== previousFrozen;
+
+    if (changingPause && (!reason || !reason.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide a reason before pausing or reopening site intake.",
+      });
+    }
 
     if (siteId !== undefined) config.siteId = siteId;
     if (telemetryRate !== undefined) config.telemetryRate = telemetryRate;
-    if (enforce21CFR11 !== undefined) config.enforce21CFR11 = enforce21CFR11;
+    if (enforce21CFR11 !== undefined) config.enforce21CFR11 = Boolean(enforce21CFR11);
     if (alertThreshold !== undefined) config.alertThreshold = alertThreshold;
     if (siteFrozen !== undefined) config.siteFrozen = Boolean(siteFrozen);
 
     await config.save();
 
-    if (siteFrozen !== undefined && Boolean(siteFrozen) !== previousFrozen) {
+    if (changingPause) {
       const actionName = config.siteFrozen
         ? "SITE_RECRUITMENT_FREEZE"
         : "SITE_RECRUITMENT_UNFREEZE";
-      const previousValue = previousFrozen ? "PAUSED" : "OPEN";
-      const newValue = config.siteFrozen ? "PAUSED" : "OPEN";
-      const resolvedOperator = "Site Administrator";
+      const previousValue = previousFrozen ? "Recruiting" : "Paused";
+      const newValue = config.siteFrozen ? "Paused" : "Recruiting";
+      const resolvedOperator = req.user?.name || req.user?.email || "Site Administrator";
       const resolvedRole = req.user?.role || "ADMIN";
-      const resolvedReason =
-        reason?.trim() ||
-        (config.siteFrozen ? "Site intake paused" : "Site intake reopened");
 
       await logAuditEvent({
         operator: resolvedOperator,
         operatorRole: resolvedRole,
         action: actionName,
-        targetId: config.siteId || "SITE-WIDE",
+        targetId: config.siteId || "US-MA-001",
         previousValue,
         newValue,
-        reason: resolvedReason,
+        reason: reason.trim(),
       });
     }
 
@@ -103,8 +109,15 @@ export const updateSiteConfig = async (req, res) => {
 export const updateCohortStatus = async (req, res) => {
   try {
     const { cohortId, status, quota, reason } = req.body;
-    let config = await SiteConfig.findOne();
 
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide a reason before updating cohort status or capacity.",
+      });
+    }
+
+    let config = await SiteConfig.findOne();
     if (!config) {
       config = await SiteConfig.create({});
     }
@@ -116,24 +129,44 @@ export const updateCohortStatus = async (req, res) => {
 
     const previousState = `Status: ${target.status}, Capacity: ${target.quota}`;
 
-    if (status !== undefined) target.status = status;
+    if (status !== undefined) {
+      target.status = status;
+    }
+
     if (quota !== undefined) {
       const parsedQuota = Number(quota);
-      if (Number.isNaN(parsedQuota) || parsedQuota < 1) {
-        return res.status(400).json({ success: false, message: "Capacity must be at least 1." });
+      if (!Number.isInteger(parsedQuota) || parsedQuota < 1) {
+        return res.status(400).json({
+          success: false,
+          message: "Capacity must be a whole number of at least 1.",
+        });
       }
+
+      const cohortKey = target.name.split(":")[0].trim();
+      const activeEnrolledCount = await Candidate.countDocuments({
+        cohort: { $in: [cohortKey, target.name, target.id] },
+        status: { $in: ["Active", "Pending"] },
+      });
+
+      if (parsedQuota < activeEnrolledCount) {
+        return res.status(400).json({
+          success: false,
+          message: `Capacity (${parsedQuota}) cannot be lower than current enrolled/pending count (${activeEnrolledCount}).`,
+        });
+      }
+
       target.quota = parsedQuota;
     }
 
     await config.save();
 
     const nextState = `Status: ${target.status}, Capacity: ${target.quota}`;
-    const resolvedOperator = "Site Administrator";
+    const resolvedOperator = req.user?.name || req.user?.email || "Site Administrator";
     const resolvedRole = req.user?.role || "ADMIN";
-    const resolvedReason = reason?.trim() || "Cohort settings updated";
-    const actionName = target.status?.includes("Locked")
-      ? "COHORT_CAPACITY_FREEZE"
-      : "COHORT_STATUS_UPDATE";
+    const actionName =
+      target.status?.includes("Locked") || target.status === "Frozen" || target.status === "Paused"
+        ? "COHORT_CAPACITY_FREEZE"
+        : "COHORT_STATUS_UPDATE";
 
     await logAuditEvent({
       operator: resolvedOperator,
@@ -142,12 +175,89 @@ export const updateCohortStatus = async (req, res) => {
       targetId: cohortId,
       previousValue: previousState,
       newValue: nextState,
-      reason: resolvedReason,
+      reason: reason.trim(),
     });
 
     res.status(200).json({ success: true, data: config.cohorts });
   } catch (err) {
     console.error("[AURA-SERVER] [COHORT-STATUS-ERR]", err.message);
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/system/contact - General contact & pilot request handler
+export const submitContactInquiry = async (req, res) => {
+  try {
+    const organization = String(req.body?.organization || req.body?.institution || "").trim();
+    const email = String(req.body?.email || "").trim();
+    const role = String(req.body?.role || "").trim();
+    const inquiryType = String(req.body?.inquiryType || req.body?.subject || "general").trim();
+    const message = String(req.body?.message || req.body?.notes || "").trim();
+
+    if (!organization || !email || !role || !message) {
+      return res.status(400).json({
+        success: false,
+        message: "Organization, email, role, and message are required.",
+      });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address.",
+      });
+    }
+
+    // Optional SMTP dispatch when SMTP_USER and SMTP_PASS are configured in backend .env
+    let emailSent = false;
+    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+      try {
+        const nodemailer = await import("nodemailer");
+        const transporter = nodemailer.default.createTransport({
+          service: process.env.SMTP_SERVICE || "gmail",
+          auth: {
+            user: process.env.SMTP_USER,
+            pass: process.env.SMTP_PASS,
+          },
+        });
+
+        await transporter.sendMail({
+          from: process.env.SMTP_USER,
+          to: process.env.CONTACT_RECIPIENT || "auraclinicalintelligence@gmail.com",
+          replyTo: email,
+          subject: `[AURA ${inquiryType.toUpperCase()}] Inquiry from ${organization} (${role})`,
+          text: [
+            `Protocol: AURA-2026-ONC · Site: US-MA-001`,
+            `Inquiry Type: ${inquiryType}`,
+            `Organization: ${organization}`,
+            `Role: ${role}`,
+            `Reply Email: ${email}`,
+            ``,
+            `Message:`,
+            message,
+          ].join("\n"),
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn("[AURA-SERVER] [CONTACT-MAIL-WARN]", mailErr.message);
+      }
+    }
+
+    console.log("[AURA-SERVER] [CONTACT] Received inquiry:", {
+      organization,
+      role,
+      inquiryType,
+      emailSent,
+    });
+
+    return res.status(201).json({
+      success: true,
+      emailSent,
+      message: "Your inquiry has been received for Protocol AURA-2026-ONC (Site US-MA-001).",
+    });
+  } catch (err) {
+    console.error("[AURA-SERVER] [CONTACT-ERR]", err.message);
+    return res.status(500).json({ success: false, message: err.message });
   }
 };

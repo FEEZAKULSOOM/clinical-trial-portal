@@ -10,20 +10,23 @@ const auditLogSchema = new mongoose.Schema(
     operator: {
       type: String,
       required: true,
+      trim: true,
       default: "Principal Investigator",
     },
     operatorRole: {
       type: String,
-      enum: ["INVESTIGATOR", "ADMIN", "AUDITOR", "SYSTEM"],
+      enum: ["INVESTIGATOR", "ADMIN", "AUDITOR", "SYSTEM", "PUBLIC"],
       default: "INVESTIGATOR",
     },
     action: {
       type: String,
       required: true,
+      trim: true,
     },
     targetId: {
       type: String,
       required: true,
+      trim: true,
       index: true,
     },
     previousValue: {
@@ -37,6 +40,7 @@ const auditLogSchema = new mongoose.Schema(
     reason: {
       type: String,
       required: true,
+      trim: true,
     },
     prevHash: {
       type: String,
@@ -49,6 +53,8 @@ const auditLogSchema = new mongoose.Schema(
   },
   { versionKey: false }
 );
+
+auditLogSchema.index({ timestamp: -1 });
 
 const AuditLog = mongoose.models.AuditLog || mongoose.model("AuditLog", auditLogSchema);
 export default AuditLog;
