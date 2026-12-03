@@ -122,6 +122,15 @@ export default function ScreenerPage() {
     fetchProtocolStatus();
   }, []);
 
+  const clearFieldError = (key) => {
+    setFieldErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const goToStep = (nextStep) => {
     setErrorMsg("");
     setFieldErrors({});
@@ -339,7 +348,9 @@ export default function ScreenerPage() {
     }));
   };
 
-  const errorList = Object.values(fieldErrors);
+  const errorList = Object.values(fieldErrors).filter(
+    (msg) => typeof msg === "string" && msg.trim().length > 0
+  );
 
   const outcomeStyles = {
     PRELIMINARY_MATCH: {
@@ -504,7 +515,7 @@ export default function ScreenerPage() {
                     value={formData.name}
                     onChange={(e) => {
                       setFormData({ ...formData, name: e.target.value });
-                      setFieldErrors((prev) => ({ ...prev, name: undefined }));
+                      clearFieldError("name");
                     }}
                     className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3.5 py-2 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670] disabled:opacity-50"
                   />
@@ -531,7 +542,7 @@ export default function ScreenerPage() {
                       value={formData.age}
                       onChange={(e) => {
                         setFormData({ ...formData, age: e.target.value });
-                        setFieldErrors((prev) => ({ ...prev, age: undefined }));
+                        clearFieldError("age");
                       }}
                       className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3.5 py-2 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670] disabled:opacity-50"
                     />
@@ -576,7 +587,7 @@ export default function ScreenerPage() {
                         ...prev,
                         indication: e.target.value,
                       }));
-                      setFieldErrors((prev) => ({ ...prev, indication: undefined }));
+                      clearFieldError("indication");
                     }}
                     className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3.5 py-2 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670] disabled:opacity-50"
                   >
@@ -617,7 +628,7 @@ export default function ScreenerPage() {
                         ...formData,
                         cohort: e.target.value,
                       });
-                      setFieldErrors((prev) => ({ ...prev, cohort: undefined }));
+                      clearFieldError("cohort");
                     }}
                     className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3 py-2 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670] disabled:opacity-50"
                   >
@@ -666,7 +677,7 @@ export default function ScreenerPage() {
                       value={formData.egfrMutation}
                       onChange={(e) => {
                         setFormData({ ...formData, egfrMutation: e.target.value });
-                        setFieldErrors((prev) => ({ ...prev, cohort: undefined }));
+                        clearFieldError("cohort");
                       }}
                       className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] p-2 text-xs font-mono text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
                     >
@@ -690,7 +701,7 @@ export default function ScreenerPage() {
                       value={formData.pdl1Percent}
                       onChange={(e) => {
                         setFormData({ ...formData, pdl1Percent: e.target.value });
-                        setFieldErrors((prev) => ({ ...prev, pdl1Percent: undefined }));
+                        clearFieldError("pdl1Percent");
                       }}
                       className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] p-2 text-xs font-mono text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
                     />
@@ -716,7 +727,7 @@ export default function ScreenerPage() {
                       value={formData.ecogStatus}
                       onChange={(e) => {
                         setFormData({ ...formData, ecogStatus: e.target.value });
-                        setFieldErrors((prev) => ({ ...prev, ecogStatus: undefined }));
+                        clearFieldError("ecogStatus");
                       }}
                       className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] p-2 text-xs font-mono text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
                     />
