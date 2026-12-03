@@ -83,31 +83,31 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
   };
 
   return (
-    <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E8E0D4] w-full space-y-4">
+    <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#CBD5E1] w-full space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
+          <h3 className="text-xs font-semibold tracking-wider text-[#0F2942]">
             Candidate work queue
           </h3>
-          <span className="text-[10px] text-[#786E5E] font-mono">
+          <span className="text-[11px] text-[#666666] font-mono">
             Site US-MA-001 · Scroll horizontally if needed to reach Dossier / Open · Select a row
             to open dossier
           </span>
         </div>
-        <span className="text-[11px] text-[#786E5E] font-mono bg-[#FAF7F2] border border-[#E8E0D4] px-2 py-0.5 rounded-[2px]">
+        <span className="text-[11px] text-[#666666] font-mono bg-[#F4F9FA] border border-[#CBD5E1] px-2 py-0.5 rounded-[2px]">
           Showing {filteredAndSorted.length} of {candidates.length}
         </span>
       </div>
 
       {/* Filters & Sort Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#E8E0D4] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#CBD5E1] text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[11px] text-[#786E5E]">
+          <label className="flex items-center gap-1.5 text-[11px] text-[#666666]">
             <span>Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
+              className="bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-2 py-1 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
             >
               <option value="ALL">All statuses</option>
               <option value="Screening">Screening</option>
@@ -117,12 +117,12 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
             </select>
           </label>
 
-          <label className="flex items-center gap-1.5 text-[11px] text-[#786E5E]">
+          <label className="flex items-center gap-1.5 text-[11px] text-[#666666]">
             <span>Cohort:</span>
             <select
               value={cohortFilter}
               onChange={(e) => setCohortFilter(e.target.value)}
-              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
+              className="bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-2 py-1 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
             >
               {cohortOptions.map((cohort) => (
                 <option key={cohort} value={cohort}>
@@ -134,7 +134,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[11px] text-[#786E5E]">
+          <label className="flex items-center gap-1.5 text-[11px] text-[#666666]">
             <span>Sort:</span>
             <select
               value={`${sortBy}:${sortDir}`}
@@ -143,7 +143,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 setSortBy(nextBy);
                 setSortDir(nextDir);
               }}
-              className="bg-[#FAF7F2] border border-[#E8E0D4] rounded-[2px] px-2 py-1 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
+              className="bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-2 py-1 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
             >
               <option value="UPDATED:desc">Last updated (newest)</option>
               <option value="UPDATED:asc">Last updated (oldest)</option>
@@ -157,7 +157,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
             <button
               type="button"
               onClick={resetFilters}
-              className="text-[11px] font-semibold text-[#D96538] hover:underline flex items-center gap-1 px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+              className="text-[11px] font-semibold text-[#005670] hover:underline flex items-center gap-1 px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset</span>
@@ -167,16 +167,16 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
       </div>
 
       {/* Horizontal Containment Container with Scroll Cue */}
-      <div className="w-full overflow-x-auto rounded-[2px] border border-[#E8E0D4]/80 relative">
+      <div className="w-full overflow-x-auto rounded-[2px] border border-[#CBD5E1] relative">
         <table className="w-full min-w-[780px] text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#E8E0D4] bg-[#FAF7F2] text-[#786E5E] uppercase tracking-wider font-mono text-[10px]">
+            <tr className="border-b border-[#CBD5E1] bg-[#F4F9FA] text-[#666666] uppercase tracking-wider font-mono text-[10px]">
               <th className="py-2.5 pl-4 pr-3 font-semibold">ID</th>
               <th className="py-2.5 px-3 font-semibold">
                 <button
                   type="button"
                   onClick={() => toggleSort("NAME")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                  className="inline-flex items-center gap-1 hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                 >
                   <span>Candidate</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -186,7 +186,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 <button
                   type="button"
                   onClick={() => toggleSort("COHORT")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                  className="inline-flex items-center gap-1 hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                 >
                   <span>Cohort</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -197,7 +197,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 <button
                   type="button"
                   onClick={() => toggleSort("UPDATED")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                  className="inline-flex items-center gap-1 hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                 >
                   <span>Last update</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -207,7 +207,7 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                 <button
                   type="button"
                   onClick={() => toggleSort("STATUS")}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                  className="inline-flex items-center gap-1 hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                 >
                   <span>Status</span>
                   <ArrowUpDown className="w-3 h-3" />
@@ -216,16 +216,16 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
               <th className="py-2.5 px-3 font-semibold text-right">Dossier</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E8E0D4]/60 bg-white">
+          <tbody className="divide-y divide-[#CBD5E1] bg-[#FFFFFF]">
             {filteredAndSorted.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#786E5E]">
+                <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#666666]">
                   No candidates match the current filter.{" "}
                   {hasActiveFilters && (
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="text-[#D96538] font-semibold underline ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                      className="text-[#005670] font-semibold underline ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                     >
                       Clear filters
                     </button>
@@ -248,45 +248,45 @@ export default function CandidateTable({ candidates, selectedPatient, setSelecte
                         setSelectedPatient(c);
                       }
                     }}
-                    className={`cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#D96538] ${
+                    className={`cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#005670] ${
                       isSelected
-                        ? "bg-[#FAF7F2] border-l-2 border-[#D96538]"
-                        : "hover:bg-[#FAF7F2]/60"
+                        ? "bg-[#F4F9FA] border-l-2 border-[#005670]"
+                        : "hover:bg-[#F4F9FA]"
                     }`}
                   >
-                    <td className="py-3 pl-4 pr-3 font-mono font-bold text-[#1C1917] whitespace-nowrap">
+                    <td className="py-3 pl-4 pr-3 font-mono font-bold text-[#0F2942] whitespace-nowrap">
                       {c.patientId}
                     </td>
-                    <td className="py-3 px-3 font-semibold text-[#1C1917] whitespace-nowrap">
+                    <td className="py-3 px-3 font-semibold text-[#0F2942] whitespace-nowrap">
                       {c.name || "Candidate"}
-                      <span className="block text-[10px] text-[#786E5E] font-mono font-normal">
+                      <span className="block text-[10px] text-[#666666] font-mono font-normal">
                         {c.age ? `${c.age} yrs` : "Age not listed"} · {c.gender || "Not listed"}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-[#786E5E] whitespace-nowrap">
+                    <td className="py-3 px-3 text-[#666666] whitespace-nowrap">
                       {c.cohort || "Cohort B-1: Solid Tumors (50mg)"}
                     </td>
-                    <td className="py-3 px-3 text-[#1C1917] font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-3 px-3 text-[#0F2942] font-mono text-[11px] whitespace-nowrap">
                       {ownerLabel}
                     </td>
-                    <td className="py-3 px-3 text-[#786E5E] font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-3 px-3 text-[#666666] font-mono text-[11px] whitespace-nowrap">
                       {formatTime(c)}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 text-[9px] font-bold rounded-[2px] tracking-wider uppercase font-mono ${
+                        className={`px-2 py-0.5 text-[10px] font-semibold rounded-[2px] tracking-wider uppercase font-mono ${
                           c.status === "Active"
-                            ? "bg-[#477955]/10 text-[#477955] border border-[#477955]/30"
+                            ? "bg-[#F4F9FA] text-[#28A745] border border-[#CBD5E1]"
                             : c.status === "Screening"
-                            ? "bg-[#D96538]/10 text-[#D96538] border border-[#D96538]/30"
-                            : "bg-gray-100 text-gray-700 border border-gray-200"
+                            ? "bg-[#F4F9FA] text-[#005670] border border-[#CBD5E1]"
+                            : "bg-[#F4F9FA] text-[#666666] border border-[#CBD5E1]"
                         }`}
                       >
                         {c.status}
                       </span>
                     </td>
                     <td className="py-3 px-3 text-right text-xs font-semibold whitespace-nowrap">
-                      <span className={isSelected ? "text-[#D96538]" : "text-[#786E5E]"}>
+                      <span className={isSelected ? "text-[#005670]" : "text-[#666666]"}>
                         {isSelected ? "Viewing" : "Open"}
                       </span>
                     </td>

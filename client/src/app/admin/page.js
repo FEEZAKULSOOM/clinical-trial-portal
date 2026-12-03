@@ -455,19 +455,19 @@ export default function AdminPortalPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F4F9FA] text-[#0F2942] flex flex-col font-sans">
       <Header activeRole={activeRole} setActiveRole={setActiveRole} />
 
       {!isAdminAuthorized ? (
         <main className="flex-1 pt-4 p-4 sm:p-8 flex items-center justify-center">
-          <div className="max-w-md w-full bg-white border border-[#E7E5E4] p-6 sm:p-8 text-center space-y-4 rounded-[2px]">
-            <div className="w-12 h-12 bg-[#FAF7F2] border border-[#E7E5E4] text-[#D96538] mx-auto rounded-full flex items-center justify-center">
+          <div className="max-w-md w-full bg-[#FFFFFF] border border-[#CBD5E1] p-6 sm:p-8 text-center space-y-4 rounded-[2px]">
+            <div className="w-12 h-12 bg-[#F4F9FA] border border-[#CBD5E1] text-[#005670] mx-auto rounded-full flex items-center justify-center">
               <ShieldBan className="w-6 h-6" />
             </div>
-            <h1 className="text-base font-bold text-[#1C1917] uppercase tracking-tight font-mono">
+            <h1 className="text-base font-bold text-[#0F2942] tracking-tight font-mono">
               Sign in as Site Administrator to manage cohorts
             </h1>
-            <p className="text-xs text-[#57534E] leading-relaxed">
+            <p className="text-xs text-[#666666] leading-relaxed">
               {activeRole?.name
                 ? `Signed in as ${activeRole.name}. This workspace requires the Site Administrator role.`
                 : "Sign in with a Site Administrator account to adjust cohort capacity, pause intake, or update candidate cohort assignments."}
@@ -475,13 +475,13 @@ export default function AdminPortalPage() {
             <div className="space-y-2">
               <Link
                 href="/login"
-                className="w-full bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                className="w-full bg-[#005670] hover:bg-[#00A8B5] text-white text-xs font-semibold py-2.5 px-3 rounded-[2px] transition-colors block text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
               >
                 Sign in
               </Link>
               <Link
                 href="/"
-                className="w-full bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors block text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                className="w-full bg-[#FFFFFF] hover:bg-[#F4F9FA] text-[#0F2942] border border-[#CBD5E1] text-xs font-semibold py-2 px-3 rounded-[2px] transition-colors block text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
               >
                 Back to overview
               </Link>
@@ -493,7 +493,7 @@ export default function AdminPortalPage() {
           {bannerError && (
             <div
               role="alert"
-              className="p-3 bg-[#FAF7F2] border border-[#D96538] text-[#D96538] text-xs rounded-[2px]"
+              className="p-3 bg-[#FFFFFF] border border-[#C92A2A] text-[#C92A2A] text-xs rounded-[2px]"
             >
               {bannerError}
             </div>
@@ -501,31 +501,31 @@ export default function AdminPortalPage() {
           {bannerSuccess && (
             <div
               role="status"
-              className="p-3 bg-[#FFFFFF] border border-[#E7E5E4] text-[#1C1917] text-xs rounded-[2px] flex items-center justify-between gap-2"
+              className="p-3 bg-[#FFFFFF] border border-[#CBD5E1] text-[#0F2942] text-xs rounded-[2px] flex items-center justify-between gap-2"
             >
               <span>{bannerSuccess}</span>
               <button
                 type="button"
                 onClick={() => setBannerSuccess("")}
-                className="text-[11px] text-[#D96538] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                className="text-[11px] text-[#005670] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
               >
                 Dismiss
               </button>
             </div>
           )}
 
-          <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#E7E5E4] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#CBD5E1] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-[#D96538] uppercase tracking-wider bg-[#FAF7F2] border border-[#E7E5E4] px-2 py-0.5 rounded-[2px]">
+                <span className="text-[11px] font-mono font-semibold text-[#005670] bg-[#F4F9FA] border border-[#CBD5E1] px-2 py-0.5 rounded-[2px]">
                   Study AURA-2026-ONC
                 </span>
-                <span className="text-[10px] text-[#57534E] font-mono">Site: US-MA-001</span>
+                <span className="text-[11px] text-[#666666] font-mono">Site: US-MA-001</span>
               </div>
-              <h1 className="text-base sm:text-lg md:text-xl font-bold uppercase tracking-tight text-[#1C1917] mt-1.5">
+              <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-[#0F2942] mt-1.5">
                 Cohorts
               </h1>
-              <p className="text-xs text-[#57534E] mt-0.5">
+              <p className="text-xs text-[#666666] mt-0.5">
                 Manage cohort capacity, pause or reopen site intake, and record reasons for
                 candidate moves.
               </p>
@@ -534,19 +534,19 @@ export default function AdminPortalPage() {
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
               <Link
                 href="/audit"
-                className="flex-1 sm:flex-initial bg-white hover:bg-[#FAF7F2] text-[#1C1917] text-xs font-semibold py-2 px-3.5 rounded-[2px] border border-[#E7E5E4] transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                className="flex-1 sm:flex-initial bg-[#FFFFFF] hover:bg-[#F4F9FA] text-[#0F2942] text-xs font-semibold py-2 px-3.5 rounded-[2px] border border-[#CBD5E1] transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#D96538]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#005670]" />
                 <span>Audit trail</span>
               </Link>
 
               <button
                 type="button"
                 onClick={openSiteFreezeConfirm}
-                className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] ${
+                className={`flex-1 sm:flex-initial text-xs font-semibold py-2 px-3.5 rounded-[2px] border transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] ${
                   siteFrozen
-                    ? "bg-[#D96538] text-white border-[#D96538]"
-                    : "bg-white text-[#1C1917] border-[#E7E5E4] hover:bg-[#FAF7F2]"
+                    ? "bg-[#D97706] text-white border-[#D97706]"
+                    : "bg-[#FFFFFF] text-[#0F2942] border-[#CBD5E1] hover:bg-[#F4F9FA]"
                 }`}
               >
                 {siteFrozen ? (
@@ -561,7 +561,7 @@ export default function AdminPortalPage() {
                 type="button"
                 onClick={loadAdminTelemetry}
                 disabled={loading}
-                className="flex-1 sm:flex-initial bg-[#1C1917] hover:bg-[#D96538] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                className="flex-1 sm:flex-initial bg-[#005670] hover:bg-[#00A8B5] text-white text-xs font-semibold py-2 px-4 rounded-[2px] transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                 <span>Refresh list</span>
@@ -570,58 +570,58 @@ export default function AdminPortalPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E7E5E4]">
-              <div className="flex items-center justify-between text-[#57534E] text-[11px] font-semibold uppercase tracking-wider">
-                <span>Site Intake</span>
-                <Server className="w-4 h-4 text-[#D96538]" />
+            <div className="bg-[#FFFFFF] p-4 sm:p-5 rounded-[2px] border border-[#CBD5E1]">
+              <div className="flex items-center justify-between text-[#666666] text-xs font-semibold">
+                <span>Site intake</span>
+                <Server className="w-4 h-4 text-[#005670]" />
               </div>
-              <div className="text-base sm:text-lg font-bold text-[#1C1917] mt-2">
+              <div className="text-base sm:text-lg font-bold text-[#0F2942] mt-2">
                 {siteFrozen ? (
-                  <span className="text-[#D96538] flex items-center gap-1.5 font-mono">
+                  <span className="text-[#D97706] flex items-center gap-1.5 font-mono">
                     <AlertTriangle className="w-4 h-4" /> Paused
                   </span>
                 ) : (
-                  <span className="text-[#1C1917] flex items-center gap-1.5 font-mono">
-                    <CheckCircle2 className="w-4 h-4 text-[#D96538]" /> Open
+                  <span className="text-[#28A745] flex items-center gap-1.5 font-mono">
+                    <CheckCircle2 className="w-4 h-4" /> Open
                   </span>
                 )}
               </div>
-              <span className="text-[11px] text-[#57534E] block mt-1 font-mono">
+              <span className="text-[11px] text-[#666666] block mt-1 font-mono">
                 Protocol AURA-2026-ONC
               </span>
             </div>
 
-            <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E7E5E4]">
-              <div className="flex items-center justify-between text-[#57534E] text-[11px] font-semibold uppercase tracking-wider">
-                <span>Active Enrolled</span>
-                <Users className="w-4 h-4 text-[#D96538]" />
+            <div className="bg-[#FFFFFF] p-4 sm:p-5 rounded-[2px] border border-[#CBD5E1]">
+              <div className="flex items-center justify-between text-[#666666] text-xs font-semibold">
+                <span>Active enrolled</span>
+                <Users className="w-4 h-4 text-[#005670]" />
               </div>
-              <div className="text-2xl font-bold font-mono text-[#1C1917] mt-2 tabular-nums">
+              <div className="text-2xl font-bold font-mono text-[#0F2942] mt-2 tabular-nums">
                 {candidates.filter((c) => c.status === "Active").length}
               </div>
-              <span className="text-[11px] text-[#57534E] block mt-1">Status: Active</span>
+              <span className="text-[11px] text-[#666666] block mt-1">Status: Active</span>
             </div>
 
-            <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E7E5E4]">
-              <div className="flex items-center justify-between text-[#57534E] text-[11px] font-semibold uppercase tracking-wider">
+            <div className="bg-[#FFFFFF] p-4 sm:p-5 rounded-[2px] border border-[#CBD5E1]">
+              <div className="flex items-center justify-between text-[#666666] text-xs font-semibold">
                 <span>Screening</span>
-                <Sliders className="w-4 h-4 text-[#D96538]" />
+                <Sliders className="w-4 h-4 text-[#005670]" />
               </div>
-              <div className="text-2xl font-bold font-mono text-[#D96538] mt-2 tabular-nums">
+              <div className="text-2xl font-bold font-mono text-[#005670] mt-2 tabular-nums">
                 {candidates.filter((c) => c.status === "Screening").length}
               </div>
-              <span className="text-[11px] text-[#57534E] block mt-1">Awaiting review</span>
+              <span className="text-[11px] text-[#666666] block mt-1">Awaiting review</span>
             </div>
 
-            <div className="bg-white p-4 sm:p-5 rounded-[2px] border border-[#E7E5E4]">
-              <div className="flex items-center justify-between text-[#57534E] text-[11px] font-semibold uppercase tracking-wider">
-                <span>Biomarker Counts</span>
-                <ShieldAlert className="w-4 h-4 text-[#D96538]" />
+            <div className="bg-[#FFFFFF] p-4 sm:p-5 rounded-[2px] border border-[#CBD5E1]">
+              <div className="flex items-center justify-between text-[#666666] text-xs font-semibold">
+                <span>Biomarker counts</span>
+                <ShieldAlert className="w-4 h-4 text-[#005670]" />
               </div>
-              <div className="text-sm font-bold font-mono text-[#1C1917] mt-2 tabular-nums">
+              <div className="text-sm font-bold font-mono text-[#0F2942] mt-2 tabular-nums">
                 HER2+: {her2PositiveCount}, EGFR mutated: {egfrMutatedCount}
               </div>
-              <span className="text-[11px] text-[#57534E] block mt-1">
+              <span className="text-[11px] text-[#666666] block mt-1">
                 Pending/Archived:{" "}
                 {
                   candidates.filter((c) => c.status === "Pending" || c.status === "Archived")
@@ -631,14 +631,14 @@ export default function AdminPortalPage() {
             </div>
           </div>
 
-          <div className="border-b border-[#E7E5E4] flex items-center gap-4 sm:gap-6 text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap">
+          <div className="border-b border-[#CBD5E1] flex items-center gap-4 sm:gap-6 text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap">
             <button
               type="button"
               onClick={() => setActiveTab("cohorts")}
-              className={`pb-2.5 transition-colors flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px] ${
+              className={`pb-2.5 transition-colors flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px] ${
                 activeTab === "cohorts"
-                  ? "border-b-2 border-[#D96538] text-[#1C1917]"
-                  : "text-[#57534E] hover:text-[#1C1917]"
+                  ? "border-b-2 border-[#005670] text-[#005670]"
+                  : "text-[#666666] hover:text-[#005670]"
               }`}
             >
               <Layers className="w-4 h-4" />
@@ -647,10 +647,10 @@ export default function AdminPortalPage() {
             <button
               type="button"
               onClick={() => setActiveTab("team")}
-              className={`pb-2.5 transition-colors flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px] ${
+              className={`pb-2.5 transition-colors flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px] ${
                 activeTab === "team"
-                  ? "border-b-2 border-[#D96538] text-[#1C1917]"
-                  : "text-[#57534E] hover:text-[#1C1917]"
+                  ? "border-b-2 border-[#005670] text-[#005670]"
+                  : "text-[#666666] hover:text-[#005670]"
               }`}
             >
               <UserCheck className="w-4 h-4" />
@@ -659,10 +659,10 @@ export default function AdminPortalPage() {
             <button
               type="button"
               onClick={() => setActiveTab("candidates")}
-              className={`pb-2.5 transition-colors flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px] ${
+              className={`pb-2.5 transition-colors flex items-center gap-2 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px] ${
                 activeTab === "candidates"
-                  ? "border-b-2 border-[#D96538] text-[#1C1917]"
-                  : "text-[#57534E] hover:text-[#1C1917]"
+                  ? "border-b-2 border-[#005670] text-[#005670]"
+                  : "text-[#666666] hover:text-[#005670]"
               }`}
             >
               <FileSpreadsheet className="w-4 h-4" />
@@ -671,7 +671,7 @@ export default function AdminPortalPage() {
           </div>
 
           {activeTab === "cohorts" && (
-            <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E7E5E4] space-y-4">
+            <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#CBD5E1] space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {cohorts.map((cohort) => {
                   const enrolled = candidates.filter(
@@ -683,36 +683,36 @@ export default function AdminPortalPage() {
                   return (
                     <div
                       key={cohort.id}
-                      className="p-4 sm:p-5 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] flex flex-col justify-between space-y-4"
+                      className="p-4 sm:p-5 bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] flex flex-col justify-between space-y-4"
                     >
                       <div>
                         <div className="flex justify-between items-start gap-2">
-                          <span className="text-xs font-bold text-[#1C1917]">{cohort.name}</span>
+                          <span className="text-xs font-bold text-[#0F2942]">{cohort.name}</span>
                           <span
-                            className={`text-[9px] font-bold uppercase font-mono px-1.5 py-0.5 rounded-[2px] flex-shrink-0 ${
+                            className={`text-[10px] font-semibold font-mono px-1.5 py-0.5 rounded-[2px] flex-shrink-0 ${
                               cohort.status === "Recruiting"
-                                ? "bg-white text-[#1C1917] border border-[#E7E5E4]"
-                                : "bg-[#D96538] text-white"
+                                ? "bg-[#FFFFFF] text-[#28A745] border border-[#CBD5E1]"
+                                : "bg-[#D97706] text-white"
                             }`}
                           >
                             {cohort.status}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[#57534E] block mt-0.5">
+                        <span className="text-[11px] text-[#666666] block mt-0.5">
                           {cohort.indication}
                         </span>
 
                         <div className="mt-4">
-                          <div className="flex justify-between text-[11px] font-mono text-[#57534E] mb-1.5 tabular-nums">
+                          <div className="flex justify-between text-[11px] font-mono text-[#666666] mb-1.5 tabular-nums">
                             <span>Enrolled (Active) / Capacity</span>
                             <span>
                               {enrolled} / {cohort.quota} ({remaining} left)
                             </span>
                           </div>
-                          <div className="w-full bg-[#E7E5E4] h-2 rounded-full overflow-hidden">
+                          <div className="w-full bg-[#CBD5E1] h-2 rounded-full overflow-hidden">
                             <div
                               className={`h-full transition-all duration-500 ${
-                                percentage > 85 ? "bg-[#D96538]" : "bg-[#1C1917]"
+                                percentage > 85 ? "bg-[#D97706]" : "bg-[#005670]"
                               }`}
                               style={{ width: `${percentage}%` }}
                             />
@@ -720,21 +720,21 @@ export default function AdminPortalPage() {
                         </div>
                       </div>
 
-                      <div className="pt-3 border-t border-[#E7E5E4] flex items-center justify-between text-xs">
+                      <div className="pt-3 border-t border-[#CBD5E1] flex items-center justify-between text-xs">
                         <div className="flex items-center gap-1 font-mono tabular-nums">
-                          <span className="text-[10px] text-[#57534E]">Capacity:</span>
+                          <span className="text-[11px] text-[#666666]">Capacity:</span>
                           <button
                             type="button"
                             onClick={() => openQuotaConfirm(cohort.id, -5)}
-                            className="w-6 h-6 bg-white border border-[#E7E5E4] rounded-[2px] flex items-center justify-center hover:bg-[#FAF7F2] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                            className="w-6 h-6 bg-[#FFFFFF] border border-[#CBD5E1] rounded-[2px] flex items-center justify-center hover:bg-[#F4F9FA] font-bold text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                           >
                             -
                           </button>
-                          <span className="px-1 font-bold text-[#1C1917]">{cohort.quota}</span>
+                          <span className="px-1 font-bold text-[#0F2942]">{cohort.quota}</span>
                           <button
                             type="button"
                             onClick={() => openQuotaConfirm(cohort.id, 5)}
-                            className="w-6 h-6 bg-white border border-[#E7E5E4] rounded-[2px] flex items-center justify-center hover:bg-[#FAF7F2] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                            className="w-6 h-6 bg-[#FFFFFF] border border-[#CBD5E1] rounded-[2px] flex items-center justify-center hover:bg-[#F4F9FA] font-bold text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                           >
                             +
                           </button>
@@ -742,7 +742,7 @@ export default function AdminPortalPage() {
                         <button
                           type="button"
                           onClick={() => openCohortLockConfirm(cohort.id)}
-                          className="text-[11px] font-semibold text-[#D96538] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                          className="text-[11px] font-semibold text-[#005670] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                         >
                           {cohort.status === "Recruiting" ? "Pause intake" : "Reopen intake"}
                         </button>
@@ -755,39 +755,39 @@ export default function AdminPortalPage() {
           )}
 
           {activeTab === "team" && (
-            <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E7E5E4] space-y-4">
-              <div className="w-full overflow-x-auto rounded-[2px] border border-[#E7E5E4]">
+            <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#CBD5E1] space-y-4">
+              <div className="w-full overflow-x-auto rounded-[2px] border border-[#CBD5E1]">
                 <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#E7E5E4] bg-[#FAF7F2] text-[#57534E] uppercase tracking-wider font-mono text-[10px]">
+                    <tr className="border-b border-[#CBD5E1] bg-[#F4F9FA] text-[#666666] font-mono text-[11px]">
                       <th className="py-2.5 px-3 font-semibold">ID</th>
                       <th className="py-2.5 px-3 font-semibold">Role</th>
                       <th className="py-2.5 px-3 font-semibold">Email</th>
                       <th className="py-2.5 px-3 font-semibold">Can update status</th>
-                      <th className="py-2.5 px-3 font-semibold">Audit Export</th>
+                      <th className="py-2.5 px-3 font-semibold">Audit export</th>
                       <th className="py-2.5 px-3 font-semibold">Account</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E4] font-mono text-[11px] bg-white">
+                  <tbody className="divide-y divide-[#CBD5E1] font-mono text-[11px] bg-[#FFFFFF]">
                     {teamMembers.map((member) => (
-                      <tr key={member.id} className="hover:bg-[#FAF7F2]">
-                        <td className="py-3 px-3 text-[#57534E]">{member.id}</td>
-                        <td className="py-3 px-3 font-semibold font-sans text-[#1C1917]">
+                      <tr key={member.id} className="hover:bg-[#F4F9FA]">
+                        <td className="py-3 px-3 text-[#666666]">{member.id}</td>
+                        <td className="py-3 px-3 font-semibold font-sans text-[#0F2942]">
                           {member.role}
                         </td>
-                        <td className="py-3 px-3 text-[#57534E]">{member.email}</td>
+                        <td className="py-3 px-3 text-[#666666]">{member.email}</td>
                         <td className="py-3 px-3 font-sans">
                           {member.canApprove ? (
-                            <span className="text-[#1C1917] font-semibold text-[11px]">Yes</span>
+                            <span className="text-[#28A745] font-semibold text-[11px]">Yes</span>
                           ) : (
-                            <span className="text-[#57534E] text-[11px]">No</span>
+                            <span className="text-[#666666] text-[11px]">No</span>
                           )}
                         </td>
                         <td className="py-3 px-3 font-sans">
                           {member.canExportAudit ? "Allowed" : "Not allowed"}
                         </td>
                         <td className="py-3 px-3 font-sans">
-                          <span className="bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] px-2 py-0.5 rounded-[2px] font-bold text-[10px] font-mono">
+                          <span className="bg-[#F4F9FA] text-[#0F2942] border border-[#CBD5E1] px-2 py-0.5 rounded-[2px] font-semibold text-[10px] font-mono">
                             {member.status}
                           </span>
                         </td>
@@ -800,33 +800,33 @@ export default function AdminPortalPage() {
           )}
 
           {activeTab === "candidates" && (
-            <div className="bg-white p-4 sm:p-6 rounded-[2px] border border-[#E7E5E4] space-y-4">
-              <div className="w-full overflow-x-auto rounded-[2px] border border-[#E7E5E4]">
+            <div className="bg-[#FFFFFF] p-4 sm:p-6 rounded-[2px] border border-[#CBD5E1] space-y-4">
+              <div className="w-full overflow-x-auto rounded-[2px] border border-[#CBD5E1]">
                 <table className="w-full min-w-[820px] text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#E7E5E4] bg-[#FAF7F2] text-[#57534E] uppercase tracking-wider font-mono text-[10px]">
+                    <tr className="border-b border-[#CBD5E1] bg-[#F4F9FA] text-[#666666] font-mono text-[11px]">
                       <th className="py-2.5 px-3 font-semibold">Subject ID</th>
-                      <th className="py-2.5 px-3 font-semibold">Candidate &amp; Diagnosis</th>
+                      <th className="py-2.5 px-3 font-semibold">Candidate &amp; diagnosis</th>
                       <th className="py-2.5 px-3 font-semibold">Cohort</th>
-                      <th className="py-2.5 px-3 font-semibold">Oncology Biomarkers</th>
+                      <th className="py-2.5 px-3 font-semibold">Oncology biomarkers</th>
                       <th className="py-2.5 px-3 font-semibold">Status</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E4] font-mono text-[11px] bg-white">
+                  <tbody className="divide-y divide-[#CBD5E1] font-mono text-[11px] bg-[#FFFFFF]">
                     {candidates.map((c) => (
-                      <tr key={c.patientId} className="hover:bg-[#FAF7F2]">
-                        <td className="py-3 px-3 font-bold text-[#1C1917]">{c.patientId}</td>
-                        <td className="py-3 px-3 font-semibold font-sans text-[#1C1917]">
+                      <tr key={c.patientId} className="hover:bg-[#F4F9FA]">
+                        <td className="py-3 px-3 font-bold text-[#0F2942]">{c.patientId}</td>
+                        <td className="py-3 px-3 font-semibold font-sans text-[#0F2942]">
                           {c.name}
-                          <span className="block text-[10px] text-[#57534E] font-mono">
+                          <span className="block text-[10px] text-[#666666] font-mono">
                             {c.indication}
                           </span>
                         </td>
-                        <td className="py-3 px-3 font-sans text-[#57534E]">
+                        <td className="py-3 px-3 font-sans text-[#666666]">
                           {c.cohort || "Cohort B-1: Solid Tumors (50mg)"}
                         </td>
-                        <td className="py-3 px-3 text-[#1C1917] tabular-nums">
+                        <td className="py-3 px-3 text-[#0F2942] tabular-nums">
                           HER2: {c.biomarkers?.her2Status ?? "—"} · EGFR:{" "}
                           {c.biomarkers?.egfrMutation ?? "—"} · PD-L1:{" "}
                           {c.biomarkers?.pdl1Percent ?? "—"}% · ECOG:{" "}
@@ -834,12 +834,12 @@ export default function AdminPortalPage() {
                         </td>
                         <td className="py-3 px-3 font-sans">
                           <span
-                            className={`px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase tracking-wider font-mono ${
+                            className={`px-2 py-0.5 rounded-[2px] text-[10px] font-semibold font-mono ${
                               c.status === "Active"
-                                ? "bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4]"
+                                ? "bg-[#F4F9FA] text-[#28A745] border border-[#CBD5E1]"
                                 : c.status === "Archived"
-                                ? "bg-[#FAF7F2] text-[#57534E] border border-[#E7E5E4]"
-                                : "bg-[#D96538]/10 text-[#D96538] border border-[#E7E5E4]"
+                                ? "bg-[#F4F9FA] text-[#666666] border border-[#CBD5E1]"
+                                : "bg-[#F4F9FA] text-[#D97706] border border-[#CBD5E1]"
                             }`}
                           >
                             {c.status}
@@ -851,7 +851,7 @@ export default function AdminPortalPage() {
                               <button
                                 type="button"
                                 onClick={() => openReassignModal(c)}
-                                className="text-[11px] font-semibold text-[#1C1917] hover:text-[#D96538] border border-[#E8E0D4] px-2 py-1 rounded-[2px] hover:bg-[#FAF7F2] flex items-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                                className="text-[11px] font-semibold text-[#0F2942] hover:text-[#005670] border border-[#CBD5E1] px-2 py-1 rounded-[2px] hover:bg-[#F4F9FA] flex items-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                               >
                                 <ArrowRightLeft className="w-3 h-3" />
                                 Move cohort
@@ -859,14 +859,14 @@ export default function AdminPortalPage() {
                               <button
                                 type="button"
                                 onClick={() => openArchiveModal(c)}
-                                className="text-[11px] font-semibold text-[#D96538] hover:underline border border-[#E7E5E4] px-2 py-1 rounded-[2px] hover:bg-[#FAF7F2] flex items-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                                className="text-[11px] font-semibold text-[#C92A2A] hover:underline border border-[#CBD5E1] px-2 py-1 rounded-[2px] hover:bg-[#F4F9FA] flex items-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                               >
                                 <Archive className="w-3 h-3" />
                                 Archive
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#57534E] italic font-mono">
+                            <span className="text-[11px] text-[#666666] italic font-mono">
                               Archived
                             </span>
                           )}
@@ -880,12 +880,12 @@ export default function AdminPortalPage() {
           )}
 
           {pendingConfigChange && (
-            <div className="fixed inset-0 bg-[#1C1917]/40 flex items-center justify-center p-3 sm:p-4 z-50">
-              <div className="bg-white border border-[#E7E5E4] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E7E5E4]">
+            <div className="fixed inset-0 bg-[#0F2942]/40 flex items-center justify-center p-3 sm:p-4 z-50">
+              <div className="bg-[#FFFFFF] border border-[#CBD5E1] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#CBD5E1]">
                   <div className="flex items-center gap-2">
-                    <FileSignature className="w-4 h-4 text-[#D96538]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] font-mono">
+                    <FileSignature className="w-4 h-4 text-[#005670]" />
+                    <span className="text-xs font-semibold text-[#0F2942] font-mono">
                       Review change before saving
                     </span>
                   </div>
@@ -893,35 +893,35 @@ export default function AdminPortalPage() {
                     type="button"
                     onClick={() => setPendingConfigChange(null)}
                     aria-label="Close configuration confirmation"
-                    className="text-[#57534E] hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                    className="text-[#666666] hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="p-3 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] text-xs space-y-1.5 font-mono">
+                <div className="p-3 bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] text-xs space-y-1.5 font-mono">
                   <div>
-                    Scope: <strong className="text-[#1C1917]">{pendingConfigChange.scope}</strong>
+                    Scope: <strong className="text-[#0F2942]">{pendingConfigChange.scope}</strong>
                   </div>
                   <div>
                     Before → After:{" "}
-                    <span className="text-[#1C1917]">{pendingConfigChange.beforeLabel}</span> →{" "}
-                    <span className="text-[#D96538] font-bold">
+                    <span className="text-[#0F2942]">{pendingConfigChange.beforeLabel}</span> →{" "}
+                    <span className="text-[#005670] font-bold">
                       {pendingConfigChange.afterLabel}
                     </span>
                   </div>
-                  <div className="font-sans text-[#57534E] pt-1">
+                  <div className="font-sans text-[#666666] pt-1">
                     <strong>Effect:</strong> {pendingConfigChange.impact}
                   </div>
-                  <div className="pt-1 border-t border-[#E7E5E4] text-[11px]">
-                    Role: <strong className="text-[#1C1917]">Site Administrator</strong> · Time:{" "}
+                  <div className="pt-1 border-t border-[#CBD5E1] text-[11px]">
+                    Role: <strong className="text-[#0F2942]">Site Administrator</strong> · Time:{" "}
                     {new Date().toLocaleString()}
                   </div>
                 </div>
 
                 <form onSubmit={handleConfirmConfigChange} className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57534E] uppercase tracking-wider mb-1 font-mono">
+                    <label className="block text-[11px] font-semibold text-[#666666] mb-1 font-mono">
                       Reason for change (required)
                     </label>
                     <textarea
@@ -929,7 +929,7 @@ export default function AdminPortalPage() {
                       value={configReason}
                       onChange={(e) => setConfigReason(e.target.value)}
                       placeholder="Enter the reason for this change..."
-                      className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
+                      className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] p-2.5 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
                       required
                     />
                   </div>
@@ -937,24 +937,24 @@ export default function AdminPortalPage() {
                   {configError && (
                     <div
                       role="alert"
-                      className="p-2.5 bg-[#FAF7F2] border border-[#D96538] text-[#D96538] text-xs rounded-[2px]"
+                      className="p-2.5 bg-[#FFFFFF] border border-[#C92A2A] text-[#C92A2A] text-xs rounded-[2px]"
                     >
                       {configError}
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E7E5E4]">
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#CBD5E1]">
                     <button
                       type="button"
                       onClick={() => setPendingConfigChange(null)}
-                      className="px-3 py-2 text-xs text-[#57534E] hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                      className="px-3 py-2 text-xs text-[#666666] hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submittingConfig}
-                      className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                      className="bg-[#005670] hover:bg-[#00A8B5] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                     >
                       {submittingConfig ? "Saving..." : "Save change"}
                     </button>
@@ -965,12 +965,12 @@ export default function AdminPortalPage() {
           )}
 
           {modalMode && selectedCandidate && (
-            <div className="fixed inset-0 bg-[#1C1917]/40 flex items-center justify-center p-3 sm:p-4 z-50">
-              <div className="bg-white border border-[#E7E5E4] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E7E5E4]">
+            <div className="fixed inset-0 bg-[#0F2942]/40 flex items-center justify-center p-3 sm:p-4 z-50">
+              <div className="bg-[#FFFFFF] border border-[#CBD5E1] max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-[2px] space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#CBD5E1]">
                   <div className="flex items-center gap-2">
-                    <FileSignature className="w-4 h-4 text-[#D96538]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] font-mono">
+                    <FileSignature className="w-4 h-4 text-[#005670]" />
+                    <span className="text-xs font-semibold text-[#0F2942] font-mono">
                       {modalMode === "reassign"
                         ? "Move candidate cohort"
                         : "Archive candidate"}
@@ -980,28 +980,28 @@ export default function AdminPortalPage() {
                     type="button"
                     onClick={() => setModalMode(null)}
                     aria-label="Close cohort action dialog"
-                    className="text-[#57534E] hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                    className="text-[#666666] hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="p-3 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] text-xs space-y-1 font-mono">
+                <div className="p-3 bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] text-xs space-y-1 font-mono">
                   <div>
                     Subject ID:{" "}
-                    <strong className="text-[#1C1917]">{selectedCandidate.patientId}</strong> (
+                    <strong className="text-[#0F2942]">{selectedCandidate.patientId}</strong> (
                     {selectedCandidate.name})
                   </div>
                   <div>
                     Before → After:{" "}
-                    <span className="text-[#D96538] font-bold">
+                    <span className="text-[#005670] font-bold">
                       {modalMode === "reassign"
                         ? `${selectedCandidate.cohort} → ${targetCohort}`
                         : `${selectedCandidate.status} → Archived`}
                     </span>
                   </div>
                   <div>
-                    Role: <span className="text-[#1C1917]">Site Administrator</span> · Time:{" "}
+                    Role: <span className="text-[#0F2942]">Site Administrator</span> · Time:{" "}
                     {new Date().toLocaleString()}
                   </div>
                 </div>
@@ -1009,13 +1009,13 @@ export default function AdminPortalPage() {
                 <form onSubmit={handleExecuteRegulatoryAction} className="space-y-4 text-xs">
                   {modalMode === "reassign" && (
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#57534E] uppercase tracking-wider mb-1 font-mono">
+                      <label className="block text-[11px] font-semibold text-[#666666] mb-1 font-mono">
                         Destination cohort
                       </label>
                       <select
                         value={targetCohort}
                         onChange={(e) => setTargetCohort(e.target.value)}
-                        className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
+                        className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3 py-2 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
                       >
                         <option value="Cohort B-1: Solid Tumors (50mg)">
                           Cohort B-1: Solid Tumors (50mg)
@@ -1031,7 +1031,7 @@ export default function AdminPortalPage() {
                   )}
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#57534E] uppercase tracking-wider mb-1 font-mono">
+                    <label className="block text-[11px] font-semibold text-[#666666] mb-1 font-mono">
                       Reason for change (required)
                     </label>
                     <textarea
@@ -1039,7 +1039,7 @@ export default function AdminPortalPage() {
                       value={auditReason}
                       onChange={(e) => setAuditReason(e.target.value)}
                       placeholder="Enter the reason for this change..."
-                      className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] p-2.5 text-xs text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#D96538]"
+                      className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] p-2.5 text-xs text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#005670]"
                       required
                     />
                   </div>
@@ -1047,24 +1047,24 @@ export default function AdminPortalPage() {
                   {actionError && (
                     <div
                       role="alert"
-                      className="p-2.5 bg-[#FAF7F2] border border-[#D96538] text-[#D96538] text-xs rounded-[2px]"
+                      className="p-2.5 bg-[#FFFFFF] border border-[#C92A2A] text-[#C92A2A] text-xs rounded-[2px]"
                     >
                       {actionError}
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E7E5E4]">
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#CBD5E1]">
                     <button
                       type="button"
                       onClick={() => setModalMode(null)}
-                      className="px-3 py-2 text-xs text-[#57534E] hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538] rounded-[2px]"
+                      className="px-3 py-2 text-xs text-[#666666] hover:text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670] rounded-[2px]"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submittingAudit}
-                      className="bg-[#1C1917] hover:bg-[#D96538] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                      className="bg-[#005670] hover:bg-[#00A8B5] text-white px-4 py-2 rounded-[2px] text-xs font-semibold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                     >
                       {submittingAudit ? "Saving..." : "Save change"}
                     </button>

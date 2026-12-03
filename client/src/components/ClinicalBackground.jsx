@@ -74,10 +74,10 @@ export default function ClinicalBackground() {
           }
         }
 
-        // Render individual node
+        // Render individual node (Clarity Teal #00A8B5)
         ctx.beginPath();
         ctx.arc(p1.x, p1.y, p1.radius, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(217, 101, 56, 0.35)"; // Accent terracotta
+        ctx.fillStyle = "rgba(0, 168, 181, 0.32)";
         ctx.fill();
 
         // Connect nearby nodes with telemetry lines
@@ -91,7 +91,7 @@ export default function ClinicalBackground() {
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(217, 101, 56, ${0.2 * (1 - dist / 135)})`;
+            ctx.strokeStyle = `rgba(0, 86, 112, ${0.18 * (1 - dist / 135)})`;
             ctx.lineWidth = 0.75;
             ctx.stroke();
           }
@@ -114,18 +114,18 @@ export default function ClinicalBackground() {
   return (
     <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
       {/* Precision coordinate grid */}
-      <div 
+      <div
         className="absolute inset-0 opacity-[0.35]"
         style={{
           backgroundImage: `
-            linear-gradient(to right, #E8E0D4 1px, transparent 1px),
-            linear-gradient(to bottom, #E8E0D4 1px, transparent 1px)
+            linear-gradient(to right, #CBD5E1 1px, transparent 1px),
+            linear-gradient(to bottom, #CBD5E1 1px, transparent 1px)
           `,
           backgroundSize: "56px 56px",
         }}
       />
       {/* Ambient gradient vignette */}
-      <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#FAF7F2]/50 to-[#FAF7F2]" />
+      <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#F4F9FA]/50 to-[#F4F9FA]" />
       {/* Node mesh canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
     </div>

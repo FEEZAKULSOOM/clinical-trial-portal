@@ -67,33 +67,33 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
+    <div className="min-h-screen bg-[#F4F9FA] text-[#0F2942] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
       <div className="max-w-4xl mx-auto space-y-5">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#CBD5E1] pb-4"
         >
           <div className="min-w-0">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
+            <span className="text-[11px] font-mono font-semibold text-[#005670] block">
               {isPilotRequest
-                ? "Pilot Inquiry · Protocol AURA-2026-ONC · Site US-MA-001"
+                ? "Pilot inquiry · Protocol AURA-2026-ONC · Site US-MA-001"
                 : "Protocol AURA-2026-ONC · Site US-MA-001"}
             </span>
-            <h1 className="text-lg sm:text-2xl font-extrabold uppercase tracking-tight text-[#1C1917] mt-1 flex items-center gap-2">
-              <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-[#D96538] shrink-0" />
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-[#0F2942] mt-1 flex items-center gap-2">
+              <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-[#005670] shrink-0" />
               <span>
                 {isPilotRequest
-                  ? "Request a Pilot · Site Coordination"
-                  : "Site Coordination & Pilot Inquiries"}
+                  ? "Request a pilot · Site coordination"
+                  : "Site coordination & pilot inquiries"}
               </span>
             </h1>
           </div>
 
           <Link
             href="/"
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#FFFFFF] hover:bg-[#F4F9FA] text-[#0F2942] border border-[#CBD5E1] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
@@ -109,22 +109,22 @@ export default function ContactPage() {
           <motion.aside
             variants={fadeInUp}
             whileHover={{ y: -4, transition: { duration: 0.2 } }}
-            className="md:col-span-5 bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 space-y-3 text-xs transition-colors"
+            className="md:col-span-5 bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#005670] rounded-[2px] p-4 sm:p-5 space-y-3 text-xs transition-colors"
           >
-            <h2 className="font-bold uppercase tracking-wider font-mono text-[#1C1917]">
-              Study Site Details
+            <h2 className="font-semibold font-mono text-[#0F2942]">
+              Study site details
             </h2>
-            <div className="space-y-2 text-[#57534E] font-mono text-[11px]">
+            <div className="space-y-2 text-[#666666] font-mono text-[11px]">
               <div>
-                <span className="text-[#1C1917] font-semibold block">Study Protocol</span>
-                AURA-2026-ONC (Oncology Screening)
+                <span className="text-[#0F2942] font-semibold block">Study protocol</span>
+                AURA-2026-ONC (Oncology screening)
               </div>
               <div>
-                <span className="text-[#1C1917] font-semibold block">Primary Site ID</span>
+                <span className="text-[#0F2942] font-semibold block">Primary site ID</span>
                 US-MA-001
               </div>
               <div>
-                <span className="text-[#1C1917] font-semibold block">Supported Roles</span>
+                <span className="text-[#0F2942] font-semibold block">Supported roles</span>
                 Principal Investigator · Site Administrator · Compliance Officer
               </div>
             </div>
@@ -133,12 +133,12 @@ export default function ContactPage() {
           <motion.div
             variants={fadeInUp}
             whileHover={{ y: -4, transition: { duration: 0.2 } }}
-            className="md:col-span-7 bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 transition-colors"
+            className="md:col-span-7 bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#005670] rounded-[2px] p-4 sm:p-5 transition-colors"
           >
             {submitted ? (
               <div className="space-y-4 text-xs">
-                <div className="p-3.5 bg-[#FAF7F2] border border-[#E7E5E4] text-[#1C1917] rounded-[2px] flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#D96538] shrink-0 mt-0.5" />
+                <div className="p-3.5 bg-[#F4F9FA] border border-[#CBD5E1] text-[#0F2942] rounded-[2px] flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#28A745] shrink-0 mt-0.5" />
                   <span>
                     Inquiry recorded for <strong>{form.institution || "your site"}</strong> (
                     {form.role}).
@@ -155,7 +155,7 @@ export default function ContactPage() {
                       message: "",
                     });
                   }}
-                  className="bg-[#1C1917] hover:bg-[#D96538] text-white font-semibold px-4 py-2 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                  className="bg-[#005670] hover:bg-[#00A8B5] text-white font-semibold px-4 py-2 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                 >
                   Send another inquiry
                 </button>
@@ -165,7 +165,7 @@ export default function ContactPage() {
                 <div>
                   <label
                     htmlFor="contact-institution"
-                    className="block font-mono text-[10px] uppercase text-[#57534E] mb-1"
+                    className="block font-mono text-[10px] uppercase text-[#666666] mb-1"
                   >
                     Institution or Site Name (required)
                   </label>
@@ -175,7 +175,7 @@ export default function ContactPage() {
                     required
                     value={form.institution}
                     onChange={(e) => setForm({ ...form, institution: e.target.value })}
-                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                    className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3 py-2 text-xs text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                   />
                 </div>
 
@@ -183,7 +183,7 @@ export default function ContactPage() {
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block font-mono text-[10px] uppercase text-[#57534E] mb-1"
+                      className="block font-mono text-[10px] uppercase text-[#666666] mb-1"
                     >
                       Work Email (required)
                     </label>
@@ -193,14 +193,14 @@ export default function ContactPage() {
                       required
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                      className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3 py-2 text-xs text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="contact-role"
-                      className="block font-mono text-[10px] uppercase text-[#57534E] mb-1"
+                      className="block font-mono text-[10px] uppercase text-[#666666] mb-1"
                     >
                       Role Focus
                     </label>
@@ -208,7 +208,7 @@ export default function ContactPage() {
                       id="contact-role"
                       value={form.role}
                       onChange={(e) => setForm({ ...form, role: e.target.value })}
-                      className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                      className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3 py-2 text-xs text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                     >
                       <option value="Principal Investigator">Principal Investigator</option>
                       <option value="Site Administrator">Site Administrator</option>
@@ -220,7 +220,7 @@ export default function ContactPage() {
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block font-mono text-[10px] uppercase text-[#57534E] mb-1"
+                    className="block font-mono text-[10px] uppercase text-[#666666] mb-1"
                   >
                     Message (required)
                   </label>
@@ -230,14 +230,14 @@ export default function ContactPage() {
                     required
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    className="w-full bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] px-3 py-2 text-xs text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                    className="w-full bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] px-3 py-2 text-xs text-[#0F2942] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                   />
                 </div>
 
                 <div className="flex justify-end pt-1">
                   <button
                     type="submit"
-                    className="bg-[#1C1917] hover:bg-[#D96538] text-white font-semibold px-4 py-2 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+                    className="bg-[#005670] hover:bg-[#00A8B5] text-white font-semibold px-4 py-2 rounded-[2px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
                   >
                     Submit inquiry
                   </button>

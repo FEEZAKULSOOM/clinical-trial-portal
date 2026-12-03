@@ -7,7 +7,7 @@ import { Activity, ArrowLeft } from "lucide-react";
 
 const ABOUT_MODULES = [
   {
-    title: "Pre-Screening Intake",
+    title: "Pre-screening intake",
     body: "A three-step intake workflow captures candidate demographics, oncology biomarkers (HER2, EGFR, PD-L1, ECOG, stage), and cohort eligibility checks.",
   },
   {
@@ -15,23 +15,23 @@ const ABOUT_MODULES = [
     body: "Principal Investigators inspect candidate dossiers, verify eligibility criteria, review DEMO DATA telemetry previews, and record status decisions.",
   },
   {
-    title: "Cohort Governance",
+    title: "Cohort governance",
     body: "Site Administrators configure cohort quotas, pause or reopen intake, reassign cohorts, and archive records with mandatory rationale.",
   },
   {
-    title: "Compliance Audit Trail",
+    title: "Compliance audit trail",
     body: "Compliance Officers filter recorded mutations, verify the SHA-256 hash chain, and export CSV audit logs for regulatory review.",
   },
 ];
 
 const ROADMAP_ITEMS = [
   {
-    phase: "Current Phase",
+    phase: "Current phase",
     detail:
       "Protocol AURA-2026-ONC screening, investigator review, cohort controls, and SHA-256 audit verification at Site US-MA-001.",
   },
   {
-    phase: "Next Phase",
+    phase: "Next phase",
     detail:
       "Multi-site cohort capacity visibility, structured export templates, and expanded biomarker rule presets.",
   },
@@ -72,27 +72,27 @@ export default function AboutPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1917] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
+    <div className="min-h-screen bg-[#F4F9FA] text-[#0F2942] px-3 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-5 sm:pb-14 overflow-x-hidden">
       <div className="max-w-4xl mx-auto space-y-6">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5E4] pb-4"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#CBD5E1] pb-4"
         >
           <div className="min-w-0">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D96538] block">
+            <span className="text-[11px] font-mono font-semibold text-[#005670] block">
               Protocol AURA-2026-ONC · Site US-MA-001
             </span>
-            <h1 className="text-lg sm:text-2xl font-extrabold uppercase tracking-tight text-[#1C1917] mt-1 flex items-center gap-2">
-              <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-[#D96538] shrink-0" />
-              <span>About AURA Workstation</span>
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-[#0F2942] mt-1 flex items-center gap-2">
+              <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-[#005670] shrink-0" />
+              <span>About AURA workstation</span>
             </h1>
           </div>
 
           <Link
             href="/"
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white hover:bg-[#FAF7F2] text-[#1C1917] border border-[#E7E5E4] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96538]"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#FFFFFF] hover:bg-[#F4F9FA] text-[#0F2942] border border-[#CBD5E1] px-3 py-2 rounded-[2px] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005670]"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Overview</span>
@@ -110,12 +110,12 @@ export default function AboutPage() {
               key={item.title}
               variants={fadeInUp}
               whileHover={{ y: -4, transition: { duration: 0.2 } }}
-              className="bg-white border border-[#E7E5E4] hover:border-[#D96538] rounded-[2px] p-4 sm:p-5 space-y-2 transition-colors"
+              className="bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#005670] rounded-[2px] p-4 sm:p-5 space-y-2 transition-colors"
             >
-              <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
+              <h2 className="text-xs font-semibold font-mono text-[#0F2942]">
                 {item.title}
               </h2>
-              <p className="text-xs text-[#57534E] leading-relaxed">{item.body}</p>
+              <p className="text-xs text-[#666666] leading-relaxed">{item.body}</p>
             </motion.section>
           ))}
         </motion.div>
@@ -126,9 +126,9 @@ export default function AboutPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: "some" }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="bg-white border border-[#E7E5E4] rounded-[2px] p-4 sm:p-5 space-y-3 scroll-mt-20"
+          className="bg-[#FFFFFF] border border-[#CBD5E1] rounded-[2px] p-4 sm:p-5 space-y-3 scroll-mt-20"
         >
-          <h2 className="text-xs font-bold uppercase tracking-wider font-mono text-[#1C1917]">
+          <h2 className="text-xs font-semibold font-mono text-[#0F2942]">
             Roadmap
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -136,12 +136,12 @@ export default function AboutPage() {
               <motion.div
                 key={stepItem.phase}
                 whileHover={{ y: -3, transition: { duration: 0.2 } }}
-                className="p-3 bg-[#FAF7F2] border border-[#E7E5E4] rounded-[2px] space-y-1"
+                className="p-3 bg-[#F4F9FA] border border-[#CBD5E1] rounded-[2px] space-y-1"
               >
-                <span className="text-[11px] font-mono font-bold uppercase text-[#D96538] block">
+                <span className="text-[11px] font-mono font-semibold text-[#005670] block">
                   {stepItem.phase}
                 </span>
-                <p className="text-xs text-[#57534E] leading-relaxed">{stepItem.detail}</p>
+                <p className="text-xs text-[#666666] leading-relaxed">{stepItem.detail}</p>
               </motion.div>
             ))}
           </div>

@@ -8,8 +8,13 @@ const ROUTE_TITLES = {
   "/login": "Sign in · AURA",
   "/screener": "Screening · AURA",
   "/investigator": "Investigator · AURA",
-  "/admin": "Site Administrator · AURA",
+  "/admin": "Cohorts · AURA",
   "/audit": "Audit · AURA",
+  "/contact": "Contact · AURA",
+  "/security": "Security · AURA",
+  "/about": "About · AURA",
+  "/privacy": "Privacy · AURA",
+  "/terms": "Terms · AURA",
 };
 
 export default function TitleSync() {

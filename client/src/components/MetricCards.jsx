@@ -14,52 +14,52 @@ export default function MetricCards({ candidates = [] }) {
   return (
     <div className="space-y-3.5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-          <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+        <div className="bg-[#FFFFFF] p-4 rounded-[2px] border border-[#CBD5E1]">
+          <div className="text-[11px] font-semibold text-[#666666] uppercase tracking-wider">
             Total candidates
           </div>
-          <div className="text-2xl font-bold text-[#1C1917] mt-1 font-mono tabular-nums">
+          <div className="text-2xl font-bold text-[#0F2942] mt-1 font-mono tabular-nums">
             {total}
           </div>
-          <span className="text-[10px] text-[#786E5E]">All loaded records</span>
+          <span className="text-[10px] text-[#666666]">All loaded records</span>
         </div>
 
-        <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-          <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+        <div className="bg-[#FFFFFF] p-4 rounded-[2px] border border-[#CBD5E1]">
+          <div className="text-[11px] font-semibold text-[#666666] uppercase tracking-wider">
             Active
           </div>
-          <div className="text-2xl font-bold text-[#477955] mt-1 font-mono tabular-nums">
+          <div className="text-2xl font-bold text-[#28A745] mt-1 font-mono tabular-nums">
             {activeCount}
           </div>
-          <span className="text-[10px] text-[#786E5E]">Active on study</span>
+          <span className="text-[10px] text-[#666666]">Active on study</span>
         </div>
 
-        <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-          <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+        <div className="bg-[#FFFFFF] p-4 rounded-[2px] border border-[#CBD5E1]">
+          <div className="text-[11px] font-semibold text-[#666666] uppercase tracking-wider">
             Pending
           </div>
-          <div className="text-2xl font-bold text-[#8A5A12] mt-1 font-mono tabular-nums">
+          <div className="text-2xl font-bold text-[#D97706] mt-1 font-mono tabular-nums">
             {pendingCount}
           </div>
-          <span className="text-[10px] text-[#786E5E]">Awaiting review</span>
+          <span className="text-[10px] text-[#666666]">Awaiting review</span>
         </div>
 
-        <div className="bg-white p-4 rounded-[2px] border border-[#E8E0D4]">
-          <div className="text-[11px] font-semibold text-[#786E5E] uppercase tracking-wider">
+        <div className="bg-[#FFFFFF] p-4 rounded-[2px] border border-[#CBD5E1]">
+          <div className="text-[11px] font-semibold text-[#666666] uppercase tracking-wider">
             Screening
           </div>
-          <div className="text-2xl font-bold text-[#D96538] mt-1 font-mono tabular-nums">
+          <div className="text-2xl font-bold text-[#005670] mt-1 font-mono tabular-nums">
             {screeningCount}
           </div>
-          <span className="text-[10px] text-[#786E5E]">In screening queue</span>
+          <span className="text-[10px] text-[#666666]">In screening queue</span>
         </div>
       </div>
 
-      <div className="bg-white px-4 py-2.5 rounded-[2px] border border-[#E8E0D4] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-        <span className="text-[10px] uppercase tracking-wider text-[#786E5E] font-semibold">
+      <div className="bg-[#FFFFFF] px-4 py-2.5 rounded-[2px] border border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <span className="text-[10px] uppercase tracking-wider text-[#666666] font-semibold">
           Oncology Biomarker Counts
         </span>
-        <span className="text-xs font-bold text-[#1C1917] tabular-nums">
+        <span className="text-xs font-bold text-[#0F2942] tabular-nums">
           HER2+: {her2PositiveCount}, EGFR mutated: {egfrMutatedCount}
         </span>
       </div>

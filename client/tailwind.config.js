@@ -5,30 +5,40 @@ module.exports = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
       colors: {
         aura: {
-          bg: "#FAF7F2",
+          bg: "#F4F9FA",
           surface: "#FFFFFF",
-          border: "#E8E0D4",
-          muted: "#9E9484",
-          dark: "#1C1917",
+          border: "#CBD5E1",
+          muted: "#666666",
+          dark: "#0F2942",
+          teal: {
+            DEFAULT: "#005670",
+            hover: "#004257",
+            bright: "#00A8B5",
+          },
           terracotta: {
-            DEFAULT: "#D96538",
-            hover: "#C2562D",
+            DEFAULT: "#005670",
+            hover: "#004257",
           },
           sage: {
-            DEFAULT: "#477955",
+            DEFAULT: "#28A745",
           },
           amber: {
-            DEFAULT: "#C58B39",
+            DEFAULT: "#D97706",
+          },
+          alert: {
+            DEFAULT: "#C92A2A",
           },
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "JetBrains Mono", "monospace"],
       },
     },
