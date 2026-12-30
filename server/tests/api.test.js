@@ -1,9 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import "dotenv/config";
 
 const BASE_URL = process.env.TEST_API_URL || "http://localhost:5000";
+const INVESTIGATOR_EMAIL = "investigator@aura.com";
 
-describe("AURA Production API Smoke Suite", () => {
+describe("AURA API Smoke Suite", () => {
   it("GET /health returns 200 healthy", async () => {
     const res = await fetch(`${BASE_URL}/health`);
     assert.equal(res.status, 200);
@@ -28,7 +30,7 @@ describe("AURA Production API Smoke Suite", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "doctor@aura.org",
+        email: INVESTIGATOR_EMAIL,
         password: "wrong_password_123",
       }),
     });
@@ -36,12 +38,15 @@ describe("AURA Production API Smoke Suite", () => {
   });
 
   it("INVESTIGATOR role receives 403 Forbidden on PUT /api/config", async () => {
+    const password = process.env.SEED_INVESTIGATOR_PASSWORD;
+    assert.ok(password, "Set SEED_INVESTIGATOR_PASSWORD to the local investigator password");
+
     const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "doctor@aura.org",
-        password: "password123",
+        email: INVESTIGATOR_EMAIL,
+        password,
       }),
     });
     assert.equal(loginRes.status, 200);
@@ -60,12 +65,15 @@ describe("AURA Production API Smoke Suite", () => {
   });
 
   it("ADMIN role can authenticate and read /api/auth/me", async () => {
+    const password = process.env.SEED_ADMIN_PASSWORD;
+    assert.ok(password, "Set SEED_ADMIN_PASSWORD to the local administrator password");
+
     const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "admin@aura.org",
-        password: "password123",
+        email: "administrator@aura.com",
+        password,
       }),
     });
     assert.equal(loginRes.status, 200);
